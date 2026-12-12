@@ -361,7 +361,7 @@ function nextEv() {
 
 // ---------- simulation ----------
 function pay(n) {
-  if (!S.alive) return; // no personal spending after death
+  if (!S.alive) return;
   if (S.cash >= n) { S.cash -= n; return; }
   n -= S.cash; S.cash = 0;
   if (S.bank >= n) { S.bank -= n; return; }
@@ -466,7 +466,7 @@ function illness() {
 }
 
 function costs() {
-  if (!S.alive) return 0; // no personal living costs after death
+  if (!S.alive) return 0;
   const k = ci();
   let e = 0;
   if (S.age >= 18) {
@@ -492,7 +492,6 @@ function ageUp() {
     note(`📅 Year ${S.age} (you passed away at ${S.deathAge}). The world continues...`);
   }
 
-  // Death check only while alive
   if (S.alive) {
     const sv = S.ill && S.ill.sev > 4 ? S.ill.sev * (S.ill.t ? .5 : 1) : 0;
     if (C(mort(S.age, S.health, sv))) {
@@ -563,7 +562,6 @@ function ageUp() {
     if (S.age >= 18 && (S.debt > inc * .6 || S.cash + S.bank < 500)) ch({stress:5});
   }
 
-  // Assets still change value even after death
   S.cars.forEach(c => {
     c.val *= c.cat === 'Classic car' ? 1.03 : c.cat === 'Supercar' ? .93 : .9;
     c.cond = cl(c.cond - R(2, Math.max(3, (100 - c.rel)/8 + 4)));
@@ -1217,8 +1215,8 @@ const VIEW = {
       <select id="ig">${GID.map(g => `<option ${g===S.gender?'selected':''}>${g}</option>`).join('')}</select>
       <select id="is">${SEX.map(g => `<option ${g===S.sex?'selected':''}>${g}</option>`).join('')}</select>
       ${bt('Update identity','A.idn()')}
-    </div>` : ''}
-  `,
+    </div>` : ''}`;
+  },
   Activities() {
     if (!S.alive) return '<div class="c"><p class="m">You have passed away. Activities are no longer available. Use AGE UP to continue watching the world.</p></div>';
     return `<div class="g">${ACT.map(a => {
