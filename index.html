@@ -20,6 +20,7 @@ input,select{font:inherit;background:var(--p2);color:var(--t);border:1px solid #
 #cut{background:#000;z-index:99;text-align:center}#ct{color:#fff;font-size:1.5rem;max-width:560px;opacity:0;transition:opacity 1.6s}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--p2);border:1px solid var(--a);padding:9px 14px;border-radius:10px;z-index:30;display:none;max-width:90vw}
 .na *{transition:none!important;animation:none!important}li{margin:3px 0}ul{padding-left:18px}
+.deceased{opacity:.75}
 </style>
 </head>
 <body>
@@ -111,16 +112,11 @@ const ILL = [
 const FAM = ['Mother','Father','Sibling','Grandparent','Child','Grandchild','Relative'];
 const EDN = ['None','Secondary school','Vocational qualification','Degree','Postgraduate degree'];
 const CUT = [
-  "Luckily this is a game.",
-  "No person in the world should have to experience this",
-  "Just remember,",
   "You are somebody's entire world, so don't tarnish it",
   "You are never alone",
   "Somebody will always be waiting for you",
   "You are important twin 🥹",
-  "I love you bro (not in a weird way) 💖",
-  "Take care of yourself. Support is always worth reaching out for.",
-  "Goodbye Twin 🥹"
+  "Take care of yourself. Support is always worth reaching out for."
 ];
 
 const KEY = n => 'LIFE_slot_' + n;
@@ -247,95 +243,95 @@ const rj = () => {
 };
 const elig = i => {
   const j = JOBS[i];
-  return S.age >= j[2] && S.edu >= j[3] && (i !== 20 || S.fit >= 70) && (S.age >= 18 || j[2] < 18);
+  return S.alive && S.age >= j[2] && S.edu >= j[3] && (i !== 20 || S.fit >= 70) && (S.age >= 18 || j[2] < 18);
 };
 
 const EV = [
-  {id:'bully', w:3, ok:() => S.age < 24, t:bullyR, c:[
+  {id:'bully', w:3, ok:() => S.alive && S.age < 24, t:bullyR, c:[
     ['Ignore it', () => { ch({stress:6, mental:-3}); return 'You let it go, but it stung. Their behaviour says nothing true about you.'; }],
     ['Tell someone you trust', () => { ch({stress:-2, mental:3, self:2}); const f = fr(); if (f.lvl) f.lvl = cl(f.lvl+8); return 'A friend listened and stood by you. You are not the problem.'; }],
     ['Stand up for yourself', () => C(.55) ? (ch({conf:6, stress:-2}), 'You spoke up calmly and they backed off.') : (ch({stress:5, conf:2}), 'It got heated, but you held your ground.')]
   ]},
-  {id:'offer', w:2, ok:() => S.age >= 14 && !S.retired, t:() => 'A local business offers you a job.', c:[
+  {id:'offer', w:2, ok:() => S.alive && S.age >= 14 && !S.retired, t:() => 'A local business offers you a job.', c:[
     ['Accept', () => { const i = rj(); if (i == null) return 'The offer fell through.'; S.job = {i, lvl:0, perf:55, yrs:0}; hist('Started work as ' + JOBS[i][0] + '.'); return 'You are now working as ' + JOBS[i][0] + '.'; }],
     ['Decline', () => 'You politely said no.']
   ]},
-  {id:'win', w:1.5, ok:() => S.age >= 16, t:() => 'You win a small prize draw!', c:[
+  {id:'win', w:1.5, ok:() => S.alive && S.age >= 16, t:() => 'You win a small prize draw!', c:[
     ['Spend it', () => { const n = R(200,3000); S.cash += n; ch({happy:6}); return 'You enjoyed spending ' + M(n) + '.'; }],
     ['Save it', () => { const n = R(200,3000); S.bank += n; ch({happy:2, stress:-2}); return 'You saved ' + M(n) + '.'; }]
   ]},
-  {id:'party', w:2, ok:() => S.age >= 14, t:() => 'You are invited to a party.', c:[
+  {id:'party', w:2, ok:() => S.alive && S.age >= 14, t:() => 'You are invited to a party.', c:[
     ['Go', () => C(.2) ? (ch({stress:3, happy:1}), 'It was awkward, but you survived.') : (ch({happy:6, stress:-3}), 'Great night! You made a new acquaintance.')],
     ['Stay home', () => { ch({stress:-2}); return 'A quiet night in.'; }]
   ]},
-  {id:'ally', w:1.5, ok:() => frs().length > 0, t:() => 'A friend defends you when someone is unkind.', c:[
+  {id:'ally', w:1.5, ok:() => S.alive && frs().length > 0, t:() => 'A friend defends you when someone is unkind.', c:[
     ['Thank them', () => { const f = fr(); f.lvl = cl(f.lvl+10); ch({happy:4, mental:4}); return 'Feeling supported strengthened your friendship.'; }]
   ]},
-  {id:'crash', w:1.5, ok:() => S.cars.length > 0, t:() => 'Your vehicle is in a minor accident. Everyone is okay.', c:[
+  {id:'crash', w:1.5, ok:() => S.alive && S.cars.length > 0, t:() => 'Your vehicle is in a minor accident. Everyone is okay.', c:[
     ['Pay for repairs', () => { pay(R(500,3000)); S.cars[0].cond = cl(S.cars[0].cond-15); ch({stress:5}); return 'Repairs paid.'; }]
   ]},
-  {id:'inh', w:.5, ok:() => S.age >= 25, t:() => 'A relative leaves you a small inheritance.', c:[
+  {id:'inh', w:.5, ok:() => S.alive && S.age >= 25, t:() => 'A relative leaves you a small inheritance.', c:[
     ['Accept', () => { const n = R(2000,40000); S.cash += n; ch({happy:3, stress:4}); hist('Received an inheritance of ' + M(n) + '.'); return 'You received ' + M(n) + '.'; }]
   ]},
-  {id:'bill', w:2, ok:() => S.age >= 19, t:() => 'An unexpected bill arrives.', c:[
+  {id:'bill', w:2, ok:() => S.alive && S.age >= 19, t:() => 'An unexpected bill arrives.', c:[
     ['Pay from savings', () => { pay(R(500,3000)*ci()); ch({stress:3}); return 'Bill paid.'; }],
     ['Put it on credit', () => { S.debt += R(500,3000)*ci(); ch({stress:7}); return 'Your debt grew.'; }]
   ]},
-  {id:'hobby', w:2, ok:() => true, t:() => 'You get curious about a new hobby.', c:[
+  {id:'hobby', w:2, ok:() => S.alive, t:() => 'You get curious about a new hobby.', c:[
     ['Art or music', () => { ch({happy:5, conf:3}); return 'You discovered a creative outlet.'; }],
     ['A sport', () => { ch({fit:6, happy:4}); return 'Staying active feels great.'; }],
     ['Gaming', () => { ch({happy:4, fit:-2}); return 'You found a fun community.'; }]
   ]},
-  {id:'meet', w:2.5, ok:() => true, t:() => 'You meet someone interesting.', c:[
+  {id:'meet', w:2.5, ok:() => S.alive, t:() => 'You meet someone interesting.', c:[
     ['Chat', () => { A.meet(1); return 'You got talking and exchanged numbers.'; }],
     ['Keep walking', () => 'Maybe next time.']
   ]},
   {id:'rill', w:2, ok:() => fam().length > 0, t:() => 'A family member becomes unwell.', c:[
-    ['Visit and help', () => { const f = P(fam()); f.lvl = cl(f.lvl+8); f.health = cl(f.health+8); ch({stress:5, mental:2}); return 'Your support helped ' + f.name + '.'; }],
-    ['Send money', () => { pay(500*ci()); ch({stress:2}); return 'You helped with medical costs.'; }]
+    ['Visit and help', () => { const f = P(fam()); f.lvl = cl(f.lvl+8); f.health = cl(f.health+8); if(S.alive) ch({stress:5, mental:2}); return 'Your support helped ' + f.name + '.'; }],
+    ['Send money', () => { if(S.alive) pay(500*ci()); if(S.alive) ch({stress:2}); return 'You helped with medical costs.'; }]
   ]},
-  {id:'trip', w:1, ok:() => S.age >= 18, t:() => 'Friends invite you on a trip.', c:[
+  {id:'trip', w:1, ok:() => S.alive && S.age >= 18, t:() => 'Friends invite you on a trip.', c:[
     ['Go', () => { pay(2500*ci()); ch({happy:9, stress:-8}); return 'Unforgettable memories.'; }],
     ['Decline', () => 'You stayed home.']
   ]},
-  {id:'work', w:2, ok:() => !!S.job, t:() => 'There is a tense moment at work.', c:[
+  {id:'work', w:2, ok:() => S.alive && !!S.job, t:() => 'There is a tense moment at work.', c:[
     ['Handle it professionally', () => { S.job.perf = cl(S.job.perf+6); return 'Your boss noticed your maturity.'; }],
     ['Vent about it', () => { S.job.perf = cl(S.job.perf-5); ch({stress:3}); return 'It did not help your standing.'; }]
   ]},
-  {id:'wdisc', w:1.2, ok:() => S.job && (S.sex !== 'Straight' || S.nat !== S.country || /Trans|Non|Other/.test(S.gender)), t:() => 'A colleague makes an unkind comment about who you are.', c:[
+  {id:'wdisc', w:1.2, ok:() => S.alive && S.job && (S.sex !== 'Straight' || S.nat !== S.country || /Trans|Non|Other/.test(S.gender)), t:() => 'A colleague makes an unkind comment about who you are.', c:[
     ['Report it', () => { ch({stress:2, self:3}); return 'HR took it seriously and the colleague apologised.'; }],
     ['Let it go', () => { ch({stress:6, mental:-3}); return 'It weighed on you.'; }],
     ['Find allies', () => { ch({mental:4, self:3}); return 'Several coworkers quietly backed you up.'; }]
   ]},
-  {id:'fest', w:1, ok:() => true, t:() => 'A local festival comes to ' + S.city + '.', c:[
+  {id:'fest', w:1, ok:() => S.alive, t:() => 'A local festival comes to ' + S.city + '.', c:[
     ['Go along', () => { ch({happy:4}); return 'Good food and good people.'; }],
     ['Skip it', () => 'You rested instead.']
   ]},
   {id:'dinner', w:2, ok:() => fam().length > 0, t:() => 'Your family organises a celebration.', c:[
-    ['Join in', () => { fam().forEach(p => p.lvl = cl(p.lvl+4)); ch({happy:5, mental:3}); return 'A warm evening together.'; }],
+    ['Join in', () => { fam().forEach(p => p.lvl = cl(p.lvl+4)); if(S.alive) ch({happy:5, mental:3}); return 'A warm evening together.'; }],
     ['Skip it', () => { fam().forEach(p => p.lvl = cl(p.lvl-3)); return 'Some were disappointed.'; }]
   ]},
   {id:'kid', w:2, ok:() => pp('Child').some(p => p.age > 5 && p.age < 18), t:() => 'Your child is struggling at school.', c:[
-    ['Help and listen', () => { const k = P(pp('Child')); k.lvl = cl(k.lvl+8); ch({stress:3}); return 'Your child felt supported.'; }],
-    ['Hire a tutor', () => { pay(1500*ci()); return 'Their grades improved.'; }]
+    ['Help and listen', () => { const k = P(pp('Child')); k.lvl = cl(k.lvl+8); if(S.alive) ch({stress:3}); return 'Your child felt supported.'; }],
+    ['Hire a tutor', () => { if(S.alive) pay(1500*ci()); return 'Their grades improved.'; }]
   ]},
-  {id:'exam', w:2, ok:() => S.age >= 14 && S.age <= 18, t:() => 'Exam season is stressful.', c:[
+  {id:'exam', w:2, ok:() => S.alive && S.age >= 14 && S.age <= 18, t:() => 'Exam season is stressful.', c:[
     ['Study hard', () => { S.gpa = cl(S.gpa+6); ch({stress:5}); return 'Hard work paid off.'; }],
     ['Relax', () => { S.gpa = cl(S.gpa-3); ch({stress:-4, happy:2}); return 'You looked after yourself, at a small cost to grades.'; }]
   ]},
-  {id:'ident', w:1, ok:() => S.age >= 13 && S.age <= 35 && S.sex === 'Questioning', t:() => 'You have been thinking about who you are.', c:[
+  {id:'ident', w:1, ok:() => S.alive && S.age >= 13 && S.age <= 35 && S.sex === 'Questioning', t:() => 'You have been thinking about who you are.', c:[
     ['Talk it over with a friend', () => { ch({mental:4, self:4}); return 'You can update your identity any time on the Overview tab.'; }],
     ['Keep it private for now', () => 'That is okay. There is no deadline.']
   ]},
-  {id:'acc', w:1, ok:() => true, t:() => 'You meet a welcoming group that accepts you as you are.', c:[
+  {id:'acc', w:1, ok:() => S.alive, t:() => 'You meet a welcoming group that accepts you as you are.', c:[
     ['Join them', () => { ch({happy:5, self:5, mental:4}); A.meet(1); return 'Belonging feels good.'; }]
   ]},
-  {id:'lonely', w:1.5, ok:() => lone() > 60, t:() => 'You feel lonely lately.', c:[
+  {id:'lonely', w:1.5, ok:() => S.alive && lone() > 60, t:() => 'You feel lonely lately.', c:[
     ['Reach out to someone', () => { const f = fr(); if (f.lvl) f.lvl = cl(f.lvl+8); ch({mental:4, happy:3}); return 'Reaching out helped.'; }],
     ['Stay in', () => { ch({mental:-3}); return 'The quiet felt heavier.'; }]
   ]},
   {id:'old', w:1, ok:() => S.people.some(p => p.rel === 'Former friend'), t:() => 'An old friend messages you.', c:[
-    ['Reply', () => { const p = S.people.find(p => p.rel === 'Former friend'); p.rel = 'Friend'; p.lvl = 40; ch({happy:3}); return 'You reconnected with ' + p.name + '.'; }],
+    ['Reply', () => { const p = S.people.find(p => p.rel === 'Former friend'); p.rel = 'Friend'; p.lvl = 40; if(S.alive) ch({happy:3}); return 'You reconnected with ' + p.name + '.'; }],
     ['Ignore', () => 'The moment passed.']
   ]}
 ];
@@ -365,6 +361,7 @@ function nextEv() {
 
 // ---------- simulation ----------
 function pay(n) {
+  if (!S.alive) return; // no personal spending after death
   if (S.cash >= n) { S.cash -= n; return; }
   n -= S.cash; S.cash = 0;
   if (S.bank >= n) { S.bank -= n; return; }
@@ -384,7 +381,7 @@ function npcs() {
     if (C(mort(p.age, p.health, 0))) {
       p.alive = 0;
       p.cause = p.age > 75 ? 'old age' : P(['an illness','a medical complication','an unexpected illness']);
-      if (close(p)) {
+      if (close(p) && S.alive) {
         const l = p.lvl / 100;
         ch({happy: -12*l - 3, mental: -10*l - 2, stress: 12*l});
         S.loss = S.age;
@@ -441,6 +438,7 @@ function npcs() {
 }
 
 function illness() {
+  if (!S.alive) return;
   if (S.ill) {
     const i = S.ill, tr = i.t;
     const rec = i.sev <= 3 ? .65 + (tr ? .3 : 0) : .04 + (tr ? .2 : 0);
@@ -468,6 +466,7 @@ function illness() {
 }
 
 function costs() {
+  if (!S.alive) return 0; // no personal living costs after death
   const k = ci();
   let e = 0;
   if (S.age >= 18) {
@@ -481,97 +480,111 @@ function costs() {
 }
 
 function ageUp() {
-  if (!S.alive || $('#m').className === 'on') return;
+  if ($('#m').className === 'on') return;
+
   S.age++;
   S.log = [];
   S.done = {};
-  note(`🎂 You turned ${S.age}.`);
 
-  const sv = S.ill && S.ill.sev > 4 ? S.ill.sev * (S.ill.t ? .5 : 1) : 0;
-  if (C(mort(S.age, S.health, sv))) {
-    return die(sv ? S.ill.name + ' complications' : S.age > 75 ? 'natural causes in old age' : P(['a sudden medical complication','an unexpected illness']));
+  if (S.alive) {
+    note(`🎂 You turned ${S.age}.`);
+  } else {
+    note(`📅 Year ${S.age} (you passed away at ${S.deathAge}). The world continues...`);
+  }
+
+  // Death check only while alive
+  if (S.alive) {
+    const sv = S.ill && S.ill.sev > 4 ? S.ill.sev * (S.ill.t ? .5 : 1) : 0;
+    if (C(mort(S.age, S.health, sv))) {
+      return die(sv ? S.ill.name + ' complications' : S.age > 75 ? 'natural causes in old age' : P(['a sudden medical complication','an unexpected illness']));
+    }
   }
 
   illness();
   npcs();
 
-  if (S.age === 18) {
-    S.edu = S.gpa >= 38 ? 1 : 0;
-    hist(S.edu ? 'Graduated from secondary school.' : 'Left school without graduating.');
-    note(S.edu ? '🎓 You graduated!' : 'You left school without a certificate.');
-  }
-  if (S.age < 18) {
-    S.gpa = cl(S.gpa + (S.int - 50)/20 + (S.effort ? 6 : -2) + R(-5,5));
-  }
-  if (S.study) {
-    const s = S.study;
-    pay(s.cost * ci());
-    S.gpa = cl(S.gpa + (S.int - 50)/20 + (S.effort ? 5 : -3) + R(-5,5));
-    if (S.gpa < 25 && C(.5)) {
-      note('You failed your courses and dropped out of ' + s.n + '.');
-      hist('Dropped out of ' + s.n + '.');
-      S.study = null;
-      ch({stress:6, self:-4});
-    } else if (--s.left <= 0) {
-      S.edu = Math.max(S.edu, s.lvl);
-      if (s.n === 'Online course') S.int = cl(S.int + 4);
-      hist('Completed ' + s.n + '.');
-      note('🎓 You completed ' + s.n + '!');
-      S.study = null;
+  if (S.alive) {
+    if (S.age === 18) {
+      S.edu = S.gpa >= 38 ? 1 : 0;
+      hist(S.edu ? 'Graduated from secondary school.' : 'Left school without graduating.');
+      note(S.edu ? '🎓 You graduated!' : 'You left school without a certificate.');
     }
-  }
-  S.effort = 0;
-  let inc = 0;
-  if (S.job) {
-    const j = S.job;
-    inc = sal(j) * .78;
-    S.earn += sal(j);
-    j.yrs++;
-    j.perf = cl(j.perf + R(-8,8) + (S.mental - 50)/20 + (S.push ? 8 : 0) + (S.int - 50)/25);
-    S.stress = cl(S.stress + JOBS[j.i][4]/5 - 1.5);
-    if (j.perf < 20 && C(.5)) {
-      note('You were fired from your job.');
-      hist('Fired from ' + jt() + '.');
-      S.job = null;
-      ch({stress:12, happy:-8, self:-5});
-    } else if (j.perf > 65 && j.lvl < 4 && C(.3)) {
-      j.lvl++;
-      note('📈 Promoted to ' + jt() + '!');
-      hist('Promoted to ' + jt() + '.');
+    if (S.age < 18) {
+      S.gpa = cl(S.gpa + (S.int - 50)/20 + (S.effort ? 6 : -2) + R(-5,5));
     }
-    if (S.age >= 75) A.ret(1);
-  } else if (S.retired) {
-    inc = S.pension;
-  } else if (S.age >= 18 && !S.study) {
-    inc = 6000 * ci();
+    if (S.study) {
+      const s = S.study;
+      pay(s.cost * ci());
+      S.gpa = cl(S.gpa + (S.int - 50)/20 + (S.effort ? 5 : -3) + R(-5,5));
+      if (S.gpa < 25 && C(.5)) {
+        note('You failed your courses and dropped out of ' + s.n + '.');
+        hist('Dropped out of ' + s.n + '.');
+        S.study = null;
+        ch({stress:6, self:-4});
+      } else if (--s.left <= 0) {
+        S.edu = Math.max(S.edu, s.lvl);
+        if (s.n === 'Online course') S.int = cl(S.int + 4);
+        hist('Completed ' + s.n + '.');
+        note('🎓 You completed ' + s.n + '!');
+        S.study = null;
+      }
+    }
+    S.effort = 0;
+    let inc = 0;
+    if (S.job) {
+      const j = S.job;
+      inc = sal(j) * .78;
+      S.earn += sal(j);
+      j.yrs++;
+      j.perf = cl(j.perf + R(-8,8) + (S.mental - 50)/20 + (S.push ? 8 : 0) + (S.int - 50)/25);
+      S.stress = cl(S.stress + JOBS[j.i][4]/5 - 1.5);
+      if (j.perf < 20 && C(.5)) {
+        note('You were fired from your job.');
+        hist('Fired from ' + jt() + '.');
+        S.job = null;
+        ch({stress:12, happy:-8, self:-5});
+      } else if (j.perf > 65 && j.lvl < 4 && C(.3)) {
+        j.lvl++;
+        note('📈 Promoted to ' + jt() + '!');
+        hist('Promoted to ' + jt() + '.');
+      }
+      if (S.age >= 75) A.ret(1);
+    } else if (S.retired) {
+      inc = S.pension;
+    } else if (S.age >= 18 && !S.study) {
+      inc = 6000 * ci();
+    }
+    S.push = 0;
+    S.cash += inc;
+    S.bank *= 1.02;
+    S.debt *= 1.08;
+    pay(costs());
+
+    if (S.age >= 18 && (S.debt > inc * .6 || S.cash + S.bank < 500)) ch({stress:5});
   }
-  S.push = 0;
-  S.cash += inc;
-  S.bank *= 1.02;
-  S.debt *= 1.08;
-  pay(costs());
 
-  if (S.age >= 18 && (S.debt > inc * .6 || S.cash + S.bank < 500)) ch({stress:5});
-
+  // Assets still change value even after death
   S.cars.forEach(c => {
     c.val *= c.cat === 'Classic car' ? 1.03 : c.cat === 'Supercar' ? .93 : .9;
     c.cond = cl(c.cond - R(2, Math.max(3, (100 - c.rel)/8 + 4)));
   });
   S.homes.forEach(h => h.val *= 1 + R(-1,6)/100);
 
-  S.stress = S.stress - (S.stress - 25) * .15;
-  S.happy += (60 - S.happy) * .04;
-  S.mental += (60 - S.mental) * .03;
+  if (S.alive) {
+    S.stress = S.stress - (S.stress - 25) * .15;
+    S.happy += (60 - S.happy) * .04;
+    S.mental += (60 - S.mental) * .03;
 
-  if (S.age > 35) S.fit = cl(S.fit - R(0,2));
-  if (S.age > 45) S.health = cl(S.health - R(0,3));
-  if (S.fit > 60) ch({happy:1, health:1});
-  if (lone() > 65) ch({happy:-3, mental:-2});
-  if (S.stress > 70) ch({mental:-4, happy:-3, health:-2});
-  if (S.mental < 30) ch({happy:-2});
-  if (S.debt > 20000) ch({stress:3});
+    if (S.age > 35) S.fit = cl(S.fit - R(0,2));
+    if (S.age > 45) S.health = cl(S.health - R(0,3));
+    if (S.fit > 60) ch({happy:1, health:1});
+    if (lone() > 65) ch({happy:-3, mental:-2});
+    if (S.stress > 70) ch({mental:-4, happy:-3, health:-2});
+    if (S.mental < 30) ch({happy:-2});
+    if (S.debt > 20000) ch({stress:3});
 
-  ['happy','mental','stress','fit','health','conf','self'].forEach(k => S[k] = cl(S[k]));
+    ['happy','mental','stress','fit','health','conf','self'].forEach(k => S[k] = cl(S[k]));
+  }
 
   doEvents();
   S.touched = {};
@@ -597,6 +610,7 @@ const crisis = () => (S.mental < 18 && S.happy < 18 && S.stress > 80) || (S.age 
 function die(cause) {
   S.alive = 0;
   S.cause = cause;
+  S.deathAge = S.age;
   hist('Died of ' + cause + '.');
   const nw = worth();
   if (nw > 1e6) S.ach.push('Became a millionaire');
@@ -609,8 +623,9 @@ function die(cause) {
   Q = [];
   modal(
     S.name + ' ' + S.last + ' has passed away',
-    `Age ${S.age}, from ${cause}.<br>Lifetime earnings: ${M(S.earn)}<br>Net worth: ${M(nw)}<br>Family: ${S.people.filter(p => p.alive && FAM.includes(p.rel)).length} living relatives<br>Achievements: ${S.ach.join(', ') || 'A life well lived'}`,
+    `Age ${S.age}, from ${cause}.<br>Lifetime earnings: ${M(S.earn)}<br>Net worth: ${M(nw)}<br>Family: ${S.people.filter(p => p.alive && FAM.includes(p.rel)).length} living relatives<br>Achievements: ${S.ach.join(', ') || 'A life well lived'}<br><br><small>You can keep aging the world to watch your family continue.</small>`,
     [
+      ['Continue watching the world', () => { render(); }],
       ['View life history', () => { tab = 'Life History'; render(); }],
       ['Main menu', () => { scr = 'menu'; render(); }]
     ]
@@ -631,6 +646,7 @@ async function cutscene() {
   }
   S.alive = 0;
   S.cause = 'a quiet, fictional story ending';
+  S.deathAge = S.age;
   hist('Their story came to a quiet close.');
   save();
   o.className = '';
@@ -642,6 +658,7 @@ async function cutscene() {
 const A = {
   go(f) { f(); save(); render(); },
   meet(q) {
+    if (!S.alive) return toast('You have passed away.');
     const a = S.age < 18 ? cl(S.age + R(-2,2), 12, 17) : Math.max(18, S.age + R(-10,10));
     const p = mkP('Acquaintance', a);
     p.lvl = R(10,30);
@@ -649,6 +666,7 @@ const A = {
     if (!q) { toast('You met ' + p.name + '.'); save(); render(); }
   },
   tm(id) {
+    if (!S.alive) return toast('You have passed away.');
     const p = S.people.find(x => x.id === id);
     if ((S.touched[id] || 0) >= 2) return toast('You have spent a lot of time together this year.');
     S.touched[id] = (S.touched[id] || 0) + 1;
@@ -660,6 +678,7 @@ const A = {
     save(); render();
   },
   tk(id) {
+    if (!S.alive) return toast('You have passed away.');
     const p = S.people.find(x => x.id === id);
     S.touched[id] = (S.touched[id] || 0) + 1;
     p.lvl = cl(p.lvl + R(2,5));
@@ -668,6 +687,7 @@ const A = {
     save(); render();
   },
   ar(id) {
+    if (!S.alive) return toast('You have passed away.');
     const p = S.people.find(x => x.id === id);
     p.lvl = cl(p.lvl - R(8,16));
     p.arg = 1;
@@ -676,6 +696,7 @@ const A = {
     save(); render();
   },
   ap(id) {
+    if (!S.alive) return toast('You have passed away.');
     const p = S.people.find(x => x.id === id);
     p.lvl = cl(p.lvl + (p.arg ? R(4,12) : 3));
     p.arg = 0;
@@ -684,6 +705,7 @@ const A = {
     save(); render();
   },
   dt(id) {
+    if (!S.alive) return toast('You have passed away.');
     const p = S.people.find(x => x.id === id);
     if (partner()) return toast('You are already in a relationship.');
     const g = gc(), sx = S.sex;
@@ -704,6 +726,7 @@ const A = {
     save(); render();
   },
   bu(id) {
+    if (!S.alive) return toast('You have passed away.');
     const p = S.people.find(x => x.id === id);
     p.rel = 'Ex'; p.m = 0;
     ch({happy:-5, stress:5});
@@ -711,6 +734,7 @@ const A = {
     save(); render();
   },
   mar(id) {
+    if (!S.alive) return toast('You have passed away.');
     const p = S.people.find(x => x.id === id);
     if (S.age < 18 || p.age < 18 || p.lvl < 65) return toast('Not ready yet (both 18+, relationship 65+).');
     pay(6000 * ci());
@@ -726,6 +750,7 @@ const A = {
     save(); render();
   },
   div(id) {
+    if (!S.alive) return toast('You have passed away.');
     const p = S.people.find(x => x.id === id);
     modal('Divorce ' + p.name + '?', 'Assets are split.', [
       ['Divorce', () => {
@@ -739,6 +764,7 @@ const A = {
     ]);
   },
   rc(id) {
+    if (!S.alive) return toast('You have passed away.');
     const p = S.people.find(x => x.id === id);
     if (C(.55)) {
       p.rel = p.rel === 'Ex' ? 'Friend' : 'Friend';
@@ -748,6 +774,7 @@ const A = {
     save(); render();
   },
   kd(id) {
+    if (!S.alive) return toast('You have passed away.');
     const p = S.people.find(x => x.id === id);
     modal('Talk about children', `How do you bring it up with ${p.name}?`, [
       ['We should have kids', () => {
@@ -774,6 +801,7 @@ const A = {
     ]);
   },
   bb(id) {
+    if (!S.alive) return toast('You have passed away.');
     const p = S.people.find(x => x.id === id);
     pay(3000 * ci());
     if (!C(.45)) {
@@ -789,6 +817,7 @@ const A = {
     save();
   },
   ad(id) {
+    if (!S.alive) return toast('You have passed away.');
     if (S.cash + S.bank < 8000 * ci()) return toast('Adoption fees: ' + M(8000 * ci()));
     pay(8000 * ci());
     const k = mkP('Child', R(0,8), null, S.last);
@@ -800,6 +829,7 @@ const A = {
     save(); render();
   },
   act(k) {
+    if (!S.alive) return toast('You have passed away.');
     const f = ACT.find(a => a[0] === k);
     if (S.done[k] === S.age) return;
     const c = f[3]() || 0;
@@ -812,6 +842,7 @@ const A = {
     save(); render();
   },
   sup() {
+    if (!S.alive) return toast('You have passed away.');
     ch({mental:12, stress:-12, happy:6});
     const c = pp().sort((a,b) => b.lvl - a.lvl)[0];
     if (c) c.lvl = cl(c.lvl + 6);
@@ -829,6 +860,7 @@ const A = {
     );
   },
   ap2(i) {
+    if (!S.alive) return toast('You have passed away.');
     const j = JOBS[i];
     if (S.done['j' + i] === S.age) return toast('You already applied this year.');
     S.done['j' + i] = S.age;
@@ -840,8 +872,9 @@ const A = {
     } else toast('Application unsuccessful.');
     save(); render();
   },
-  hw() { S.push = 1; ch({stress:3}); toast('You will work hard this year.'); save(); render(); },
+  hw() { if (!S.alive) return toast('You have passed away.'); S.push = 1; ch({stress:3}); toast('You will work hard this year.'); save(); render(); },
   pr() {
+    if (!S.alive) return toast('You have passed away.');
     if (S.done.pr === S.age) return toast('Ask again next year.');
     S.done.pr = S.age;
     if (S.job.perf > 55 && S.job.lvl < 4 && C(.5)) {
@@ -852,12 +885,14 @@ const A = {
     save(); render();
   },
   res() {
+    if (!S.alive) return toast('You have passed away.');
     if (!confirm('Resign from your job?')) return;
     hist('Resigned from ' + jt() + '.');
     S.job = null;
     save(); render();
   },
   ret(q) {
+    if (!S.alive) return toast('You have passed away.');
     if (S.age < 60 && !q) return toast('You can retire from 60.');
     S.pension = Math.round(sal(S.job || {i:0, lvl:0}) * .45);
     hist('Retired.');
@@ -867,6 +902,7 @@ const A = {
     if (!q) render();
   },
   en(i) {
+    if (!S.alive) return toast('You have passed away.');
     const p = PROG[i];
     if (S.study) return;
     S.study = {n: p[0], left: p[1], cost: p[2], lvl: p[3]};
@@ -874,36 +910,42 @@ const A = {
     save(); render();
   },
   dro() {
+    if (!S.alive) return toast('You have passed away.');
     hist('Dropped out of ' + S.study.n + '.');
     S.study = null;
     save(); render();
   },
-  stu() { S.effort = 1; ch({stress:3}); toast('You will study hard this year.'); save(); render(); },
+  stu() { if (!S.alive) return toast('You have passed away.'); S.effort = 1; ch({stress:3}); toast('You will study hard this year.'); save(); render(); },
   dep(n) {
+    if (!S.alive) return toast('You have passed away.');
     n = n === 'all' ? S.cash : n;
     n = Math.min(n, S.cash);
     S.cash -= n; S.bank += n;
     save(); render();
   },
   wd(n) {
+    if (!S.alive) return toast('You have passed away.');
     n = n === 'all' ? S.bank : n;
     n = Math.min(n, S.bank);
     S.bank -= n; S.cash += n;
     save(); render();
   },
   loan(n) {
+    if (!S.alive) return toast('You have passed away.');
     if (S.age < 18) return toast('You must be 18.');
     if (S.debt + n > Math.max(10000, (S.job ? sal(S.job) : 0) * 3)) return toast('Loan declined.');
     S.debt += n; S.cash += n;
     save(); render();
   },
   rep(n) {
+    if (!S.alive) return toast('You have passed away.');
     n = n === 'all' ? S.debt : n;
     n = Math.min(n, S.debt, S.cash);
     S.cash -= n; S.debt -= n;
     save(); render();
   },
   bc(i) {
+    if (!S.alive) return toast('You have passed away.');
     const c = CARS[i];
     if (S.age < 17) return toast('You must be 17 to buy a vehicle.');
     if (S.cash + S.bank < c[2]) return toast('Not enough money.');
@@ -913,23 +955,27 @@ const A = {
     save(); render();
   },
   sc(i) {
+    if (!S.alive) return toast('You have passed away.');
     const c = S.cars.splice(i,1)[0];
     S.cash += c.val * (c.cond/100) * .8 + c.val * .2;
     save(); render();
   },
   rc2(i) {
+    if (!S.alive) return toast('You have passed away.');
     const c = S.cars[i], n = (100 - c.cond) * c.price * .003;
     if (S.cash + S.bank < n) return toast('Cannot afford repairs.');
     pay(n); c.cond = 100;
     save(); render();
   },
   uc(i) {
+    if (!S.alive) return toast('You have passed away.');
     const c = S.cars[i], n = c.price * .06;
     if (S.cash + S.bank < n) return toast('Cannot afford upgrade.');
     pay(n); c.rel = cl(c.rel + 5); c.val += c.price * .03;
     save(); render();
   },
   bh(i) {
+    if (!S.alive) return toast('You have passed away.');
     const h = HOMES[i], v = h[2] * ci();
     if (S.age < 18) return toast('You must be 18.');
     if (S.cash + S.bank < v) return toast('Not enough money.');
@@ -940,24 +986,28 @@ const A = {
     save(); render();
   },
   sh(i) {
+    if (!S.alive) return toast('You have passed away.');
     S.cash += S.homes.splice(i,1)[0].val * .97;
     save(); render();
   },
   uh(i) {
+    if (!S.alive) return toast('You have passed away.');
     const h = S.homes[i], n = h.val * .06;
     if (S.cash + S.bank < n) return toast('Cannot afford.');
     pay(n); h.val *= 1.08;
     save(); render();
   },
   rh(i) {
+    if (!S.alive) return toast('You have passed away.');
     if (S.age < 18) return toast('You must be 18.');
     const h = HOMES[i];
     S.renting = {n: h[0], rent: h[4] * ci()};
     hist('Moved into a rented ' + h[0] + '.');
     save(); render();
   },
-  lr() { S.renting = null; save(); render(); },
+  lr() { if (!S.alive) return toast('You have passed away.'); S.renting = null; save(); render(); },
   mv(c, t) {
+    if (!S.alive) return toast('You have passed away.');
     if (S.age < 18) return toast('You are too young to move alone.');
     const n = 2000 * CI[c];
     if (S.cash + S.bank < n) return toast('Moving costs ' + M(n));
@@ -971,6 +1021,7 @@ const A = {
     save(); render();
   },
   tr(c, t) {
+    if (!S.alive) return toast('You have passed away.');
     if (S.age < 16) return toast('You must be 16 to travel alone.');
     const n = 2500 * CI[c];
     if (S.cash + S.bank < n) return toast('Trip costs ' + M(n));
@@ -981,6 +1032,7 @@ const A = {
     save(); render();
   },
   doc() {
+    if (!S.alive) return toast('You have passed away.');
     const c = (200 + R(0,150)) * ci();
     if (!S.ill) return toast('You feel fine. A check-up helps anyway.');
     pay(c); S.ill.t = 1;
@@ -988,6 +1040,7 @@ const A = {
     save(); render();
   },
   hosp() {
+    if (!S.alive) return toast('You have passed away.');
     if (!S.ill) return toast('No need right now.');
     const c = S.ill.sev * 1500 * ci();
     pay(c); S.ill.t = 1; ch({health:3});
@@ -995,12 +1048,14 @@ const A = {
     save(); render();
   },
   chk() {
+    if (!S.alive) return toast('You have passed away.');
     pay(150 * ci());
     ch({health:2, stress:-2});
     toast('Check-up done.');
     save(); render();
   },
   ga(k) {
+    if (!S.alive) return toast('You have passed away.');
     if (S.done['g' + k] === S.age) return toast('Already done this year.');
     S.done['g' + k] = S.age;
     if (k) { pay(800 * ci()); ch({mental:6, happy:6}); }
@@ -1009,6 +1064,7 @@ const A = {
     save(); render();
   },
   idn() {
+    if (!S.alive) return toast('You have passed away.');
     const g = $('#ig').value, x = $('#is').value, old = S.gender;
     S.sex = x; S.gender = g;
     if (g !== old) {
@@ -1120,29 +1176,34 @@ function card(p) {
     return `<div class="c" style="opacity:.55"><b>${p.name}</b> †<br><small>${p.rel}, passed away at ${p.age} of ${p.cause}</small></div>`;
   }
   const lab = p.rel === 'Partner' && p.m ? 'Spouse' : p.rel;
-  let b = bt('Spend time', `A.tm(${p.id})`) + bt('Talk', `A.tk(${p.id})`) + bt('Argue', `A.ar(${p.id})`, 'd') + bt('Apologise', `A.ap(${p.id})`);
-  if (['Acquaintance','Friend','Best friend'].includes(p.rel)) b += bt('Ask out', `A.dt(${p.id})`);
-  if (p.rel === 'Partner') {
-    b += bt('Break up', `A.bu(${p.id})`, 'd') + bt('Discuss children', `A.kd(${p.id})`);
-    if (!p.m) b += bt('Marry', `A.mar(${p.id})`);
-    else b += bt('Divorce', `A.div(${p.id})`, 'd');
-    if (p.plan === 'agree') b += bt('Try for a child', `A.bb(${p.id})`);
-    if (['agree','adopt'].includes(p.plan)) b += bt('Adopt', `A.ad(${p.id})`);
+  let b = '';
+  if (S.alive) {
+    b = bt('Spend time', `A.tm(${p.id})`) + bt('Talk', `A.tk(${p.id})`) + bt('Argue', `A.ar(${p.id})`, 'd') + bt('Apologise', `A.ap(${p.id})`);
+    if (['Acquaintance','Friend','Best friend'].includes(p.rel)) b += bt('Ask out', `A.dt(${p.id})`);
+    if (p.rel === 'Partner') {
+      b += bt('Break up', `A.bu(${p.id})`, 'd') + bt('Discuss children', `A.kd(${p.id})`);
+      if (!p.m) b += bt('Marry', `A.mar(${p.id})`);
+      else b += bt('Divorce', `A.div(${p.id})`, 'd');
+      if (p.plan === 'agree') b += bt('Try for a child', `A.bb(${p.id})`);
+      if (['agree','adopt'].includes(p.plan)) b += bt('Adopt', `A.ad(${p.id})`);
+    }
+    if (['Ex','Former friend'].includes(p.rel)) b = bt('Reconnect', `A.rc(${p.id})`);
   }
-  if (['Ex','Former friend'].includes(p.rel)) b = bt('Reconnect', `A.rc(${p.id})`);
   return `<div class="c"><b>${p.name}</b> <small>${lab}, ${p.age}, ${p.g}</small><br><small>${p.pers} · ${p.job||'Student'} · ${p.city}</small>${bar('Relationship',p.lvl)}${bar('Happiness',p.happy)}${bar('Health',p.health)}${b}</div>`;
 }
 
 const VIEW = {
   Overview() {
     const pr = partner();
-    return `<div class="g">
-      <div class="c"><h3>${S.name} ${S.last}</h3>
+    const deadNote = !S.alive ? `<p class="m"><b>You passed away at age ${S.deathAge}</b> from ${S.cause}. You can keep pressing AGE UP to watch your family and the world continue.</p>` : '';
+    return `<div class="g ${!S.alive ? 'deceased' : ''}">
+      <div class="c"><h3>${S.name} ${S.last}${!S.alive ? ' †' : ''}</h3>
         <small>${stage(S.age)} · ${S.gender} · ${S.sex}<br>
         ${S.city}, ${S.country} (from ${S.birth}, ${S.nat})<br>
         ${jt()} · ${pr ? (pr.m ? 'Married to ' : 'With ') + pr.name : 'Single'}<br>
         ${S.pers} · Intelligence ${S.int} · Appearance ${S.look}</small>
         <p>💰 ${M(S.cash)} · 🏦 ${M(S.bank)} · Debt ${M(S.debt)}<br>Net worth ${M(worth())}</p>
+        ${deadNote}
       </div>
       <div class="c">
         ${bar('Happiness',S.happy)}${bar('Mental wellbeing',S.mental)}${bar('Physical health',S.health)}
@@ -1151,14 +1212,15 @@ const VIEW = {
       </div>
     </div>
     <div class="c"><h3>This year</h3><ul>${S.log.map(l => `<li>${l}</li>`).join('') || '<li class="m">Nothing yet. Press AGE UP.</li>'}</ul></div>
-    <div class="c"><h3>Identity</h3>
+    ${S.alive ? `<div class="c"><h3>Identity</h3>
       <small>Gender identity and sexuality are separate, and you can explore either at any time.</small>
       <select id="ig">${GID.map(g => `<option ${g===S.gender?'selected':''}>${g}</option>`).join('')}</select>
       <select id="is">${SEX.map(g => `<option ${g===S.sex?'selected':''}>${g}</option>`).join('')}</select>
       ${bt('Update identity','A.idn()')}
-    </div>`;
-  },
+    </div>` : ''}
+  `,
   Activities() {
+    if (!S.alive) return '<div class="c"><p class="m">You have passed away. Activities are no longer available. Use AGE UP to continue watching the world.</p></div>';
     return `<div class="g">${ACT.map(a => {
       const c = a[3]();
       return `<div class="c"><b>${a[1]}</b><br><small>${a[2]}${c ? ' · ' + M(c) : ''}</small><br>
@@ -1166,6 +1228,7 @@ const VIEW = {
     }).join('')}</div>`;
   },
   Career() {
+    if (!S.alive) return '<div class="c"><p class="m">You have passed away. Career options are closed.</p></div>';
     let h = '';
     if (S.job) {
       const j = S.job;
@@ -1183,7 +1246,7 @@ const VIEW = {
         ${bt('Apply', `A.ap2(${i})`, '', !elig(i) || S.retired)}</div>`).join('') + '</div>';
   },
   Relationships() {
-    return `${bt('Meet new people','A.meet()')}<div class="g">${S.people.filter(p => !FAM.includes(p.rel)).map(card).join('') || '<p class="m">Nobody here yet.</p>'}</div>`;
+    return `${S.alive ? bt('Meet new people','A.meet()') : ''}<div class="g">${S.people.filter(p => !FAM.includes(p.rel)).map(card).join('') || '<p class="m">Nobody here yet.</p>'}</div>`;
   },
   Family() {
     const groups = [
@@ -1212,6 +1275,7 @@ const VIEW = {
     return html;
   },
   Health() {
+    if (!S.alive) return '<div class="c"><p class="m">You have passed away.</p></div>';
     const i = S.ill;
     let g = /Trans|Non|Other/.test(S.gender) ?
       `<div class="c"><b>Gender-affirming support</b><br>
@@ -1234,6 +1298,7 @@ div>` : '';
     </div>`;
   },
   Education() {
+    if (!S.alive) return '<div class="c"><p class="m">You have passed away.</p></div>';
     const s = S.study;
     return `<div class="c"><h3>${EDN[S.edu]}</h3>
       ${s ? `Studying ${s.n} (${s.left} yr left) · ${M(s.cost*ci())}/yr<br>` : S.age < 18 ? 'In secondary school<br>' : ''}
@@ -1248,6 +1313,16 @@ div>` : '';
     }).join('')}</div>`;
   },
   Assets() {
+    if (!S.alive) {
+      return `<div class="c"><h3>Estate</h3>
+        Cash ${M(S.cash)} · Bank ${M(S.bank)} · Debt ${M(S.debt)} · Net worth ${M(worth())}<br>
+        <small>Your assets remain. Family continues.</small>
+      </div>
+      <h3>Vehicles</h3>
+      <div class="g">${S.cars.map((c,i) => `<div class="c"><b>${c.n}</b> <small>${c.cat}</small><br>Value ${M(c.val*c.cond/100)} · Condition ${c.cond}</div>`).join('') || '<p class="m">None</p>'}</div>
+      <h3>Property</h3>
+      <div class="g">${S.homes.map((h,i) => `<div class="c"><b>${h.n}</b> <small>${h.city} · ${h.beds} bed</small><br>Value ${M(h.val)}</div>`).join('') || '<p class="m">None</p>'}</div>`;
+    }
     const k = ci();
     return `<div class="c"><h3>Finances</h3>
       Cash ${M(S.cash)} · Bank ${M(S.bank)} · Debt ${M(S.debt)} · Net worth ${M(worth())}<br>
@@ -1281,6 +1356,7 @@ div>` : '';
     </div>`;
   },
   Locations() {
+    if (!S.alive) return `<p>You lived in <b>${S.city}, ${S.country}</b>.</p><p class="m">Locations can no longer be changed.</p>`;
     return `<p>You are in <b>${S.city}, ${S.country}</b>.</p>` +
       Object.keys(WORLD).map(c => `<details class="c"><summary>${c} <small>(cost index ${CI[c]})</small></summary>
         ${WORLD[c].map(t => `<div>${t} ${bt('Move',`A.mv('${c}','${t}')`)}${bt('Visit',`A.tr('${c}','${t}')`)}</div>`).join('')}
@@ -1317,13 +1393,13 @@ function menuHTML() {
   const s = [1,2,3].map(n => {
     const d = load(n);
     return `<div class="c"><b>Slot ${n}</b><br>
-      ${d ? `${d.name} ${d.last}, age ${d.age}${d.alive ? '' : ' (deceased)'}<br>
+      ${d ? `${d.name} ${d.last}, age ${d.age}${d.alive ? '' : ' (deceased)'}${d.deathAge ? ' · died at ' + d.deathAge : ''}<br>
         ${bt('Continue',`A.slotLoad(${n})`)}${bt('Delete',`A.slotDel(${n})`,'d')}` :
         '<small class="m">Empty</small>'}
     </div>`;
   }).join('');
   return `<main><h1>LIFE</h1>
-    <p class="m">Live a whole life, from 13 to the end. Every story is different.</p>
+    <p class="m">Live a whole life, from 13 to the end. Every story is different. After death you can keep watching the world.</p>
     <div class="g">${s}</div>
     <div class="c"><h3>New life</h3>
       <input id="nn" placeholder="First name (blank = random)">
@@ -1347,10 +1423,10 @@ function render() {
   }
   r.innerHTML = `<header>
     <div class="row">
-      <div><b>${S.name} ${S.last}</b> · age ${S.age}${S.alive ? '' : ' †'}<br>
+      <div><b>${S.name} ${S.last}${!S.alive ? ' †' : ''}</b> · age ${S.age}${!S.alive ? ` (died ${S.deathAge})` : ''}<br>
         <small>${stage(S.age)} · ${S.city} · ${jt()} · ${M(S.cash)}</small>
       </div>
-      ${S.alive ? '<button class="p" onclick="ageUp()">AGE UP</button>' : '<small>Life ended</small>'}
+      <button class="p" onclick="ageUp()">${S.alive ? 'AGE UP' : 'AGE UP (Continue world)'}</button>
     </div>
     <nav>${TABS.map(t => `<button class="${t===tab?'on':''}" onclick="A.tab('${t}')">${t}</button>`).join('')}</nav>
   </header>
