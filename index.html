@@ -8,7 +8,7 @@
 :root{--bg:#060914;--p:#0e1428;--p2:#161e3a;--t:#e6eaff;--m:#8790b5;--a:#5f8bff;--b:#9a6bff;--g:#4ade80;--r:#fb7185}
 *{box-sizing:border-box}html{font-size:var(--fs,16px)}body{margin:0;background:radial-gradient(900px 500px at 85% -10%,#1d1452,transparent 60%),var(--bg);color:var(--t);font-family:Inter,system-ui,sans-serif;line-height:1.45}
 header{position:sticky;top:0;z-index:5;background:#060914ee;backdrop-filter:blur(8px);border-bottom:1px solid #ffffff12;padding:10px 14px}
-.row{display:flex;gap:10px;align-items:center;justify-content:space-between}nav{display:flex;gap:6px;overflow-x:auto;padding-top:8px}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}nav{display:flex;gap:6px;overflow-x:auto;padding-top:8px}
 nav button{white-space:nowrap;background:none;border:0;color:var(--m);padding:6px 10px;border-radius:8px;cursor:pointer;font:inherit}nav button.on{background:var(--p2);color:var(--t)}
 main{padding:14px;max-width:1100px;margin:auto}h1,h2,h3{margin:.2em 0}small,.m{color:var(--m)}
 .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin:10px 0}.c{background:var(--p);border:1px solid #ffffff12;border-radius:14px;padding:14px}
@@ -16,17 +16,33 @@ button{font:inherit;color:var(--t);background:var(--p2);border:1px solid #ffffff
 button.p{background:linear-gradient(135deg,var(--a),var(--b));border:0;font-weight:700;padding:10px 18px}button.d{color:var(--r)}
 input,select{font:inherit;background:var(--p2);color:var(--t);border:1px solid #ffffff1a;border-radius:8px;padding:7px;margin:3px 0;width:100%}
 .bar{height:7px;background:#ffffff14;border-radius:9px;margin:3px 0 9px}.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--a),var(--b));transition:width .5s}
-#m,#cut{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:20;background:#000b;padding:14px}#m.on,#cut.on{display:flex}#m .c{max-width:460px;width:100%;max-height:90vh;overflow:auto}
+#m,#cut,#phone{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:20;background:#000b;padding:14px}
+#m.on,#cut.on,#phone.on{display:flex}
+#m .c,#phone .phone-frame{max-width:420px;width:100%;max-height:90vh;overflow:auto}
 #cut{background:#000;z-index:99;text-align:center}#ct{color:#fff;font-size:1.5rem;max-width:560px;opacity:0;transition:opacity 1.6s}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--p2);border:1px solid var(--a);padding:9px 14px;border-radius:10px;z-index:30;display:none;max-width:90vw}
 .na *{transition:none!important;animation:none!important}li{margin:3px 0}ul{padding-left:18px}
 .deceased{opacity:.75}
+.phone-frame{background:#111;border-radius:28px;padding:12px;border:3px solid #333;box-shadow:0 0 40px #000}
+.phone-screen{background:#0a0e1a;border-radius:20px;overflow:hidden;min-height:520px;display:flex;flex-direction:column}
+.phone-status{background:#000;color:#fff;padding:6px 14px;font-size:12px;display:flex;justify-content:space-between}
+.phone-apps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:18px}
+.app-icon{background:var(--p2);border-radius:16px;padding:14px 8px;text-align:center;cursor:pointer;font-size:13px;border:1px solid #ffffff15}
+.app-icon:hover{border-color:var(--a)}
+.phone-back{padding:10px;background:#000;text-align:left}
+.chat-log{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;max-height:340px}
+.bubble{max-width:80%;padding:8px 12px;border-radius:14px;font-size:14px}
+.bubble.me{align-self:flex-end;background:var(--a);color:#fff}
+.bubble.them{align-self:flex-start;background:var(--p2)}
+.chat-options{padding:10px;display:flex;flex-direction:column;gap:6px}
+#gameCanvas{background:#1a1a2e;display:block;width:100%;border-radius:8px}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <div id="m"></div>
 <div id="cut"><div id="ct"></div></div>
+<div id="phone"></div>
 <div id="toast"></div>
 
 <script>
@@ -38,6 +54,7 @@ const cl = (v,a=0,b=100) => Math.max(a, Math.min(b, Math.round(v)));
 const M = n => (n<0?'-$':'$') + Math.abs(Math.round(n)).toLocaleString();
 
 let S = null, slot = 1, tab = 'Overview', scr = 'menu', Q = [], MB = [], SET = {anim:1, fs:16};
+let phoneApp = 'home', chatTarget = null, chatLog = [];
 
 const TABS = ['Overview','Activities','Career','Relationships','Family','Health','Education','Assets','Locations','Life History','Settings'];
 const GID = ['Cisgender man','Cisgender woman','Transgender man','Transgender woman','Non-binary','Other / custom identity'];
@@ -50,1395 +67,572 @@ const WORLD = {
   Australia:'Sydney,Melbourne,Brisbane,Perth,Adelaide,Canberra,Hobart,Darwin,Gold Coast',
   'United States':'New York,Los Angeles,Chicago,Miami,Seattle,San Francisco,Boston,Las Vegas',
   'United Kingdom':'London,Manchester,Birmingham,Liverpool,Edinburgh,Glasgow',
-  Japan:'Tokyo,Osaka,Kyoto,Yokohama,Sapporo',
-  Canada:'Toronto,Vancouver,Montreal,Calgary',
-  France:'Paris,Lyon,Marseille,Nice',
-  Germany:'Berlin,Munich,Hamburg,Frankfurt',
-  'New Zealand':'Auckland,Wellington,Christchurch',
-  Italy:'Rome,Milan,Naples',
-  Spain:'Madrid,Barcelona,Valencia',
-  Brazil:'São Paulo,Rio de Janeiro,Brasília',
-  India:'Mumbai,Delhi,Bengaluru',
-  'South Korea':'Seoul,Busan,Incheon',
-  China:'Shanghai,Beijing,Shenzhen',
-  Netherlands:'Amsterdam,Rotterdam,Utrecht',
-  Sweden:'Stockholm,Gothenburg,Malmö',
-  Norway:'Oslo,Bergen,Trondheim',
-  Ireland:'Dublin,Cork,Galway'
+  Japan:'Tokyo,Osaka,Kyoto,Yokohama,Sapporo', Canada:'Toronto,Vancouver,Montreal,Calgary',
+  France:'Paris,Lyon,Marseille,Nice', Germany:'Berlin,Munich,Hamburg,Frankfurt',
+  'New Zealand':'Auckland,Wellington,Christchurch', Italy:'Rome,Milan,Naples',
+  Spain:'Madrid,Barcelona,Valencia', Brazil:'São Paulo,Rio de Janeiro,Brasília',
+  India:'Mumbai,Delhi,Bengaluru', 'South Korea':'Seoul,Busan,Incheon',
+  China:'Shanghai,Beijing,Shenzhen', Netherlands:'Amsterdam,Rotterdam,Utrecht',
+  Sweden:'Stockholm,Gothenburg,Malmö', Norway:'Oslo,Bergen,Trondheim', Ireland:'Dublin,Cork,Galway'
 };
 for (const k in WORLD) WORLD[k] = WORLD[k].split(',');
 
-const JOBS = [
-  ['Paper delivery',6000,13,0,2],['Cafe worker',26000,14,0,3],['Retail assistant',29000,15,0,3],
-  ['Fast food worker',27000,15,0,4],['Artist',40000,16,0,3],['Construction worker',58000,18,0,6],
-  ['Mechanic',60000,18,2,4],['Chef',54000,18,2,7],['Firefighter',70000,20,2,8],
-  ['Police officer',74000,21,2,7],['Commercial pilot',115000,22,2,6],['Software developer',112000,21,3,4],
-  ['Teacher',70000,22,3,5],['Nurse',80000,22,3,7],['Engineer',102000,22,3,5],
-  ['Business owner',90000,21,1,8],['Scientist',96000,24,4,5],['Lawyer',140000,25,4,7],
-  ['Doctor',200000,26,4,8],['Airline pilot',170000,27,3,7],['Professional athlete',150000,18,0,8]
-];
-
-const CARS = [
-  ['Used Hatch','Hatchback',4000,55,900],['Compact Hatch','Hatchback',16000,75,700],
-  ['City Sedan','Sedan',24000,78,800],['Executive Sedan','Sedan',45000,85,1200],
-  ['Family SUV','SUV',38000,80,1100],['Off-road SUV','SUV',62000,78,1600],
-  ['Work Pickup','Pickup truck',34000,80,1100],['Scooter','Motorcycle',3500,70,300],
-  ['Cruiser Bike','Motorcycle',14000,75,500],['Roadster','Sports car',58000,72,2200],
-  ['Italian Supercar','Supercar',280000,60,9000],['Hypercar','Supercar',1500000,55,25000],
-  ['Grand Luxury','Luxury car',140000,82,4500],['City EV','Electric',36000,85,500],
-  ['Long-range EV','Electric',78000,88,700],['1967 Classic','Classic car',90000,45,3000]
-];
-
-const HOMES = [
-  ['Studio','Studio apartment',150000,0,12000],['Small apartment','Small apartment',240000,1,17000],
-  ['Large apartment','Large apartment',380000,2,24000],['Townhouse','Townhouse',520000,3,30000],
-  ['Cottage','Small house',450000,2,28000],['Family home','Family home',700000,4,38000],
-  ['Large house','Large house',1100000,5,55000],['Mansion','Mansion',3500000,8,150000],
-  ['Luxury estate','Luxury estate',12000000,12,400000]
-];
-
-const PROG = [
-  ['Online course',1,500,0,13],['Vocational training',2,4000,2,16],
-  ['Apprenticeship',3,-12000,2,16],['University degree',4,10000,3,17],
-  ['Postgraduate study',2,15000,4,21]
-];
-
-const ILL = [
-  ['Common cold',1,.16,0],['Influenza',2,.08,0],['Infection',3,.05,0],
-  ['Asthma flare-up',2,.03,0],['Chronic back pain',4,.02,30],
-  ['Diabetes',5,.015,35],['Cancer',8,.01,35],['Heart disease',7,.012,45]
-];
-
-const FAM = ['Mother','Father','Sibling','Grandparent','Child','Grandchild','Relative'];
+const JOBS = [['Paper delivery',6000,13,0,2],['Cafe worker',26000,14,0,3],['Retail assistant',29000,15,0,3],['Fast food worker',27000,15,0,4],['Artist',40000,16,0,3],['Construction worker',58000,18,0,6],['Mechanic',60000,18,2,4],['Chef',54000,18,2,7],['Firefighter',70000,20,2,8],['Police officer',74000,21,2,7],['Commercial pilot',115000,22,2,6],['Software developer',112000,21,3,4],['Teacher',70000,22,3,5],['Nurse',80000,22,3,7],['Engineer',102000,22,3,5],['Business owner',90000,21,1,8],['Scientist',96000,24,4,5],['Lawyer',140000,25,4,7],['Doctor',200000,26,4,8],['Airline pilot',170000,27,3,7],['Professional athlete',150000,18,0,8]];
+const CARS = [['Used Hatch','Hatchback',4000,55,900],['Compact Hatch','Hatchback',16000,75,700],['City Sedan','Sedan',24000,78,800],['Executive Sedan','Sedan',45000,85,1200],['Family SUV','SUV',38000,80,1100],['Off-road SUV','SUV',62000,78,1600],['Work Pickup','Pickup truck',34000,80,1100],['Scooter','Motorcycle',3500,70,300],['Cruiser Bike','Motorcycle',14000,75,500],['Roadster','Sports car',58000,72,2200],['Italian Supercar','Supercar',280000,60,9000],['Hypercar','Supercar',1500000,55,25000],['Grand Luxury','Luxury car',140000,82,4500],['City EV','Electric',36000,85,500],['Long-range EV','Electric',78000,88,700],['1967 Classic','Classic car',90000,45,3000]];
+const HOMES = [['Studio','Studio apartment',150000,0,12000],['Small apartment','Small apartment',240000,1,17000],['Large apartment','Large apartment',380000,2,24000],['Townhouse','Townhouse',520000,3,30000],['Cottage','Small house',450000,2,28000],['Family home','Family home',700000,4,38000],['Large house','Large house',1100000,5,55000],['Mansion','Mansion',3500000,8,150000],['Luxury estate','Luxury estate',12000000,12,400000]];
+const PROG = [['Online course',1,500,0,13],['Vocational training',2,4000,2,16],['Apprenticeship',3,-12000,2,16],['University degree',4,10000,3,17],['Postgraduate study',2,15000,4,21]];
+const ILL = [['Common cold',1,.16,0],['Influenza',2,.08,0],['Infection',3,.05,0],['Asthma flare-up',2,.03,0],['Chronic back pain',4,.02,30],['Diabetes',5,.015,35],['Cancer',8,.01,35],['Heart disease',7,.012,45]];
+const FAM = ['Mother','Father','Sibling','Grandparent','Child','Grandchild','Great-grandchild','Relative'];
 const EDN = ['None','Secondary school','Vocational qualification','Degree','Postgraduate degree'];
-const CUT = [
-  "You are somebody's entire world, so don't tarnish it",
-  "You are never alone",
-  "Somebody will always be waiting for you",
-  "You are important twin 🥹",
-  "Take care of yourself. Support is always worth reaching out for."
-];
+const CUT = ["You are somebody's entire world, so don't tarnish it","You are never alone","Somebody will always be waiting for you","You are important twin 🥹","Take care of yourself. Support is always worth reaching out for."];
 
 const KEY = n => 'LIFE_slot_' + n;
 
-function save() {
-  if (!S) return;
-  try {
-    localStorage.setItem(KEY(slot), JSON.stringify(S));
-    localStorage.setItem('LIFE_set', JSON.stringify({...SET, slot}));
-  } catch(e) {
-    toast('Could not save: storage full or blocked.');
-  }
+function save(){if(!S)return;try{localStorage.setItem(KEY(slot),JSON.stringify(S));localStorage.setItem('LIFE_set',JSON.stringify({...SET,slot}))}catch(e){toast('Could not save')}}
+function load(n){try{const d=localStorage.getItem(KEY(n));return d?JSON.parse(d):null}catch(e){return null}}
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2800)}
+function modal(t,b,btns){MB=btns;$('#m').innerHTML=`<div class="c"><h3>${t}</h3><p>${b}</p>${btns.map((x,i)=>`<button class="${x[2]||''}" onclick="mc(${i})">${x[0]}</button>`).join('')}</div>`;$('#m').className='on'}
+function mc(i){$('#m').className='';const f=MB[i][1];if(f)f()}
+
+const ch=o=>{for(const k in o)S[k]=cl(S[k]+o[k])};
+const hist=t=>S.history.push({a:S.age,t});
+const note=t=>S.log.push(t);
+const gc=()=>({'Cisgender man':'Man','Transgender man':'Man','Cisgender woman':'Woman','Transgender woman':'Woman'})[S.gender]||'Non-binary';
+const ci=()=>CI[S.country];
+const pp=r=>S.people.filter(p=>p.alive&&(!r||p.rel===r));
+const partner=()=>S.people.find(p=>p.alive&&p.rel==='Partner');
+const frs=()=>S.people.filter(p=>p.alive&&['Friend','Best friend'].includes(p.rel));
+const worth=()=>S.cash+S.bank-S.debt+S.cars.reduce((a,c)=>a+c.val,0)+S.homes.reduce((a,h)=>a+h.val,0);
+const lone=()=>{const l=pp().filter(p=>['Friend','Best friend','Partner','Mother','Father','Child','Sibling'].includes(p.rel)).map(p=>p.lvl).sort((a,b)=>b-a).slice(0,3);return cl(100-(l.reduce((a,b)=>a+b,0)/3)*1.1)};
+const stage=a=>a<20?'Teenager':a<30?'Young adult':a<45?'Adult':a<65?'Middle age':a<75?'Older adult':'Old age';
+const jt=()=>S.job?['Junior ','','Senior ','Lead ','Head '][S.job.lvl]+JOBS[S.job.i][0]:S.retired?'Retired':'Unemployed';
+const sal=j=>Math.round(JOBS[j.i][1]*(1+.25*j.lvl)*(.5+ci()/2)*(S.age<18?.4:1));
+
+function mkP(rel,age,g,ln){
+  return{id:S.nid++,name:P(FN)+' '+(ln||P(LN)),age,g:g||(C(.06)?'Non-binary':P(['Man','Woman'])),rel,pers:P(PERS),
+    job:age>=18&&age<66?P(JOBS)[0]:age>=66?'Retired':'',happy:R(40,90),health:R(60,95),lvl:R(40,85),
+    cash:R(1,9)*5000,alive:1,city:S.city,kids:P(['wants','undecided','no']),plan:'',m:0,enemy:0};
 }
 
-function load(n) {
-  try {
-    const d = localStorage.getItem(KEY(n));
-    return d ? JSON.parse(d) : null;
-  } catch(e) { return null; }
-}
-
-function toast(t) {
-  const e = $('#toast');
-  e.textContent = t;
-  e.style.display = 'block';
-  clearTimeout(toast.t);
-  toast.t = setTimeout(() => e.style.display = 'none', 2800);
-}
-
-function modal(t, b, btns) {
-  MB = btns;
-  $('#m').innerHTML = `<div class="c"><h3>${t}</h3><p>${b}</p>${btns.map((x,i) => `<button class="${x[2]||''}" onclick="mc(${i})">${x[0]}</button>`).join('')}</div>`;
-  $('#m').className = 'on';
-}
-
-function mc(i) {
-  $('#m').className = '';
-  const f = MB[i][1];
-  if (f) f();
-}
-
-const ch = o => { for (const k in o) S[k] = cl(S[k] + o[k]); };
-const hist = t => S.history.push({a: S.age, t});
-const note = t => S.log.push(t);
-const gc = () => ({'Cisgender man':'Man','Transgender man':'Man','Cisgender woman':'Woman','Transgender woman':'Woman'})[S.gender] || 'Non-binary';
-const ci = () => CI[S.country];
-const pp = r => S.people.filter(p => p.alive && (!r || p.rel === r));
-const partner = () => S.people.find(p => p.alive && p.rel === 'Partner');
-const frs = () => S.people.filter(p => p.alive && ['Friend','Best friend'].includes(p.rel));
-const worth = () => S.cash + S.bank - S.debt + S.cars.reduce((a,c) => a + c.val, 0) + S.homes.reduce((a,h) => a + h.val, 0);
-const lone = () => {
-  const l = pp().filter(p => ['Friend','Best friend','Partner','Mother','Father','Child','Sibling'].includes(p.rel))
-    .map(p => p.lvl).sort((a,b) => b-a).slice(0,3);
-  return cl(100 - (l.reduce((a,b) => a+b, 0) / 3) * 1.1);
-};
-const stage = a => a < 20 ? 'Teenager' : a < 30 ? 'Young adult' : a < 45 ? 'Adult' : a < 65 ? 'Middle age' : a < 75 ? 'Older adult' : 'Old age';
-const jt = () => S.job ? ['Junior ','','Senior ','Lead ','Head '][S.job.lvl] + JOBS[S.job.i][0] : S.retired ? 'Retired' : 'Unemployed';
-const sal = j => Math.round(JOBS[j.i][1] * (1 + .25 * j.lvl) * (.5 + ci()/2) * (S.age < 18 ? .4 : 1));
-
-function mkP(rel, age, g, ln) {
-  return {
-    id: S.nid++,
-    name: P(FN) + ' ' + (ln || P(LN)),
-    age, g: g || (C(.06) ? 'Non-binary' : P(['Man','Woman'])),
-    rel, pers: P(PERS),
-    job: age >= 18 && age < 66 ? P(JOBS)[0] : age >= 66 ? 'Retired' : '',
-    happy: R(40,90), health: R(60,95), lvl: R(40,85),
-    cash: R(1,9)*5000, alive: 1, city: S.city,
-    kids: P(['wants','undecided','no']), plan: '', m: 0
-  };
-}
-
-function newLife(o) {
-  const c = o.country, city = P(WORLD[c]);
-  S = {
-    nid:1, name:o.name, last:o.last, age:13, gender:o.gid, sex:o.sex,
-    nat:c, birth:city, country:c, city, pers:P(PERS),
-    int:R(30,90), look:R(25,95), happy:R(55,85), mental:R(55,85),
-    health:R(70,95), fit:R(35,75), stress:R(10,30), conf:R(35,75), self:R(35,75),
-    cash:R(100,900), bank:0, debt:0, fam:R(1,5), job:null, edu:0, gpa:R(40,80),
-    study:null, ill:null, cars:[], homes:[], renting:null, people:[],
-    history:[], log:[], earn:0, seen:{}, touched:{}, done:{}, ach:[],
-    alive:1, loss:-9, pension:0, retired:0, push:0, effort:0
-  };
-  const l = S.last;
-  S.people.push(mkP('Mother', 13+R(24,38), 'Woman', l));
-  S.people.push(mkP('Father', 13+R(24,40), 'Man', l));
-  for (let i = R(0,2); i > 0; i--) S.people.push(mkP('Sibling', R(8,19), null, l));
-  S.people.push(mkP('Grandparent', S.people[0].age + R(24,32), 'Woman'));
-  S.people.push(mkP('Grandparent', S.people[1].age + R(24,32), 'Man'));
-  S.people.push(mkP('Friend', 13, null));
-  S.people.push(mkP('Friend', R(12,14), null));
-  S.people.forEach(p => {
-    if (FAM.includes(p.rel)) p.lvl = R(45,85);
-    else p.lvl = R(40,65);
-  });
-  S.history.push({a:0, t:`Born in ${city}, ${c}.`});
-  S.history.push({a:13, t:'Started secondary school.'});
-  slot = o.slot;
-  scr = 'game';
-  tab = 'Overview';
-  save();
-  render();
+function newLife(o){
+  const c=o.country,city=P(WORLD[c]);
+  S={nid:1,name:o.name,last:o.last,age:13,gender:o.gid,sex:o.sex,nat:c,birth:city,country:c,city,pers:P(PERS),
+    int:R(30,90),look:R(25,95),happy:R(55,85),mental:R(55,85),health:R(70,95),fit:R(35,75),stress:R(10,30),conf:R(35,75),self:R(35,75),
+    cash:R(100,900),bank:0,debt:0,fam:R(1,5),job:null,edu:0,gpa:R(40,80),study:null,ill:null,cars:[],homes:[],renting:null,people:[],
+    history:[],log:[],earn:0,seen:{},touched:{},done:{},ach:[],alive:1,loss:-9,pension:0,retired:0,push:0,effort:0};
+  const l=S.last;
+  S.people.push(mkP('Mother',13+R(24,38),'Woman',l),mkP('Father',13+R(24,40),'Man',l));
+  for(let i=R(0,2);i>0;i--)S.people.push(mkP('Sibling',R(8,19),null,l));
+  S.people.push(mkP('Grandparent',S.people[0].age+R(24,32),'Woman'),mkP('Grandparent',S.people[1].age+R(24,32),'Man'));
+  S.people.push(mkP('Friend',13,null),mkP('Friend',R(12,14),null));
+  S.people.forEach(p=>{if(FAM.includes(p.rel))p.lvl=R(45,85);else p.lvl=R(40,65)});
+  S.history.push({a:0,t:`Born in ${city}, ${c}.`},{a:13,t:'Started secondary school.'});
+  slot=o.slot;scr='game';tab='Overview';save();render();
 }
 
 // ---------- events ----------
-const fr = () => P(frs().concat([{lvl:0}]));
-const fam = () => pp().filter(p => FAM.includes(p.rel) && ['Mother','Father','Sibling','Grandparent'].includes(p.rel));
+const fr=()=>P(frs().concat([{lvl:0}]));
+const fam=()=>pp().filter(p=>['Mother','Father','Sibling','Grandparent'].includes(p.rel));
 
-function bullyR() {
-  const a = [];
-  if (S.nat !== S.country) a.push(['Someone mocks your accent and where you are from.']);
-  if (S.gender !== 'Cisgender man' && S.gender !== 'Cisgender woman') a.push(['Someone makes unkind comments about your gender identity.']);
-  if (S.sex !== 'Straight') a.push(['Someone makes unkind jokes about your sexuality.']);
-  if (S.cash < 300) a.push(['Someone sneers about your family\'s money.']);
-  if (S.look < 35) a.push(['Someone insults your appearance.']);
+function bullyR(){
+  const a=[];
+  if(S.nat!==S.country)a.push(['Someone mocks your accent and where you are from.']);
+  if(S.gender!=='Cisgender man'&&S.gender!=='Cisgender woman')a.push(['Someone makes unkind comments about your gender identity.']);
+  if(S.sex!=='Straight')a.push(['Someone makes unkind jokes about your sexuality.']);
+  if(S.cash<300)a.push(['Someone sneers about your family\'s money.']);
+  if(S.look<35)a.push(['Someone insults your appearance.']);
   a.push(['Someone picks on you for your personality.']);
   return P(a)[0];
 }
+const rj=()=>{const o=JOBS.map((j,i)=>i).filter(elig);return P(o)};
+const elig=i=>{const j=JOBS[i];return S.alive&&S.age>=j[2]&&S.edu>=j[3]&&(i!==20||S.fit>=70)&&(S.age>=18||j[2]<18)};
 
-const rj = () => {
-  const o = JOBS.map((j,i) => i).filter(elig);
-  return P(o);
-};
-const elig = i => {
-  const j = JOBS[i];
-  return S.alive && S.age >= j[2] && S.edu >= j[3] && (i !== 20 || S.fit >= 70) && (S.age >= 18 || j[2] < 18);
-};
-
-const EV = [
-  {id:'bully', w:3, ok:() => S.alive && S.age < 24, t:bullyR, c:[
-    ['Ignore it', () => { ch({stress:6, mental:-3}); return 'You let it go, but it stung. Their behaviour says nothing true about you.'; }],
-    ['Tell someone you trust', () => { ch({stress:-2, mental:3, self:2}); const f = fr(); if (f.lvl) f.lvl = cl(f.lvl+8); return 'A friend listened and stood by you. You are not the problem.'; }],
-    ['Stand up for yourself', () => C(.55) ? (ch({conf:6, stress:-2}), 'You spoke up calmly and they backed off.') : (ch({stress:5, conf:2}), 'It got heated, but you held your ground.')]
-  ]},
-  {id:'offer', w:2, ok:() => S.alive && S.age >= 14 && !S.retired, t:() => 'A local business offers you a job.', c:[
-    ['Accept', () => { const i = rj(); if (i == null) return 'The offer fell through.'; S.job = {i, lvl:0, perf:55, yrs:0}; hist('Started work as ' + JOBS[i][0] + '.'); return 'You are now working as ' + JOBS[i][0] + '.'; }],
-    ['Decline', () => 'You politely said no.']
-  ]},
-  {id:'win', w:1.5, ok:() => S.alive && S.age >= 16, t:() => 'You win a small prize draw!', c:[
-    ['Spend it', () => { const n = R(200,3000); S.cash += n; ch({happy:6}); return 'You enjoyed spending ' + M(n) + '.'; }],
-    ['Save it', () => { const n = R(200,3000); S.bank += n; ch({happy:2, stress:-2}); return 'You saved ' + M(n) + '.'; }]
-  ]},
-  {id:'party', w:2, ok:() => S.alive && S.age >= 14, t:() => 'You are invited to a party.', c:[
-    ['Go', () => C(.2) ? (ch({stress:3, happy:1}), 'It was awkward, but you survived.') : (ch({happy:6, stress:-3}), 'Great night! You made a new acquaintance.')],
-    ['Stay home', () => { ch({stress:-2}); return 'A quiet night in.'; }]
-  ]},
-  {id:'ally', w:1.5, ok:() => S.alive && frs().length > 0, t:() => 'A friend defends you when someone is unkind.', c:[
-    ['Thank them', () => { const f = fr(); f.lvl = cl(f.lvl+10); ch({happy:4, mental:4}); return 'Feeling supported strengthened your friendship.'; }]
-  ]},
-  {id:'crash', w:1.5, ok:() => S.alive && S.cars.length > 0, t:() => 'Your vehicle is in a minor accident. Everyone is okay.', c:[
-    ['Pay for repairs', () => { pay(R(500,3000)); S.cars[0].cond = cl(S.cars[0].cond-15); ch({stress:5}); return 'Repairs paid.'; }]
-  ]},
-  {id:'inh', w:.5, ok:() => S.alive && S.age >= 25, t:() => 'A relative leaves you a small inheritance.', c:[
-    ['Accept', () => { const n = R(2000,40000); S.cash += n; ch({happy:3, stress:4}); hist('Received an inheritance of ' + M(n) + '.'); return 'You received ' + M(n) + '.'; }]
-  ]},
-  {id:'bill', w:2, ok:() => S.alive && S.age >= 19, t:() => 'An unexpected bill arrives.', c:[
-    ['Pay from savings', () => { pay(R(500,3000)*ci()); ch({stress:3}); return 'Bill paid.'; }],
-    ['Put it on credit', () => { S.debt += R(500,3000)*ci(); ch({stress:7}); return 'Your debt grew.'; }]
-  ]},
-  {id:'hobby', w:2, ok:() => S.alive, t:() => 'You get curious about a new hobby.', c:[
-    ['Art or music', () => { ch({happy:5, conf:3}); return 'You discovered a creative outlet.'; }],
-    ['A sport', () => { ch({fit:6, happy:4}); return 'Staying active feels great.'; }],
-    ['Gaming', () => { ch({happy:4, fit:-2}); return 'You found a fun community.'; }]
-  ]},
-  {id:'meet', w:2.5, ok:() => S.alive, t:() => 'You meet someone interesting.', c:[
-    ['Chat', () => { A.meet(1); return 'You got talking and exchanged numbers.'; }],
-    ['Keep walking', () => 'Maybe next time.']
-  ]},
-  {id:'rill', w:2, ok:() => fam().length > 0, t:() => 'A family member becomes unwell.', c:[
-    ['Visit and help', () => { const f = P(fam()); f.lvl = cl(f.lvl+8); f.health = cl(f.health+8); if(S.alive) ch({stress:5, mental:2}); return 'Your support helped ' + f.name + '.'; }],
-    ['Send money', () => { if(S.alive) pay(500*ci()); if(S.alive) ch({stress:2}); return 'You helped with medical costs.'; }]
-  ]},
-  {id:'trip', w:1, ok:() => S.alive && S.age >= 18, t:() => 'Friends invite you on a trip.', c:[
-    ['Go', () => { pay(2500*ci()); ch({happy:9, stress:-8}); return 'Unforgettable memories.'; }],
-    ['Decline', () => 'You stayed home.']
-  ]},
-  {id:'work', w:2, ok:() => S.alive && !!S.job, t:() => 'There is a tense moment at work.', c:[
-    ['Handle it professionally', () => { S.job.perf = cl(S.job.perf+6); return 'Your boss noticed your maturity.'; }],
-    ['Vent about it', () => { S.job.perf = cl(S.job.perf-5); ch({stress:3}); return 'It did not help your standing.'; }]
-  ]},
-  {id:'wdisc', w:1.2, ok:() => S.alive && S.job && (S.sex !== 'Straight' || S.nat !== S.country || /Trans|Non|Other/.test(S.gender)), t:() => 'A colleague makes an unkind comment about who you are.', c:[
-    ['Report it', () => { ch({stress:2, self:3}); return 'HR took it seriously and the colleague apologised.'; }],
-    ['Let it go', () => { ch({stress:6, mental:-3}); return 'It weighed on you.'; }],
-    ['Find allies', () => { ch({mental:4, self:3}); return 'Several coworkers quietly backed you up.'; }]
-  ]},
-  {id:'fest', w:1, ok:() => S.alive, t:() => 'A local festival comes to ' + S.city + '.', c:[
-    ['Go along', () => { ch({happy:4}); return 'Good food and good people.'; }],
-    ['Skip it', () => 'You rested instead.']
-  ]},
-  {id:'dinner', w:2, ok:() => fam().length > 0, t:() => 'Your family organises a celebration.', c:[
-    ['Join in', () => { fam().forEach(p => p.lvl = cl(p.lvl+4)); if(S.alive) ch({happy:5, mental:3}); return 'A warm evening together.'; }],
-    ['Skip it', () => { fam().forEach(p => p.lvl = cl(p.lvl-3)); return 'Some were disappointed.'; }]
-  ]},
-  {id:'kid', w:2, ok:() => pp('Child').some(p => p.age > 5 && p.age < 18), t:() => 'Your child is struggling at school.', c:[
-    ['Help and listen', () => { const k = P(pp('Child')); k.lvl = cl(k.lvl+8); if(S.alive) ch({stress:3}); return 'Your child felt supported.'; }],
-    ['Hire a tutor', () => { if(S.alive) pay(1500*ci()); return 'Their grades improved.'; }]
-  ]},
-  {id:'exam', w:2, ok:() => S.alive && S.age >= 14 && S.age <= 18, t:() => 'Exam season is stressful.', c:[
-    ['Study hard', () => { S.gpa = cl(S.gpa+6); ch({stress:5}); return 'Hard work paid off.'; }],
-    ['Relax', () => { S.gpa = cl(S.gpa-3); ch({stress:-4, happy:2}); return 'You looked after yourself, at a small cost to grades.'; }]
-  ]},
-  {id:'ident', w:1, ok:() => S.alive && S.age >= 13 && S.age <= 35 && S.sex === 'Questioning', t:() => 'You have been thinking about who you are.', c:[
-    ['Talk it over with a friend', () => { ch({mental:4, self:4}); return 'You can update your identity any time on the Overview tab.'; }],
-    ['Keep it private for now', () => 'That is okay. There is no deadline.']
-  ]},
-  {id:'acc', w:1, ok:() => S.alive, t:() => 'You meet a welcoming group that accepts you as you are.', c:[
-    ['Join them', () => { ch({happy:5, self:5, mental:4}); A.meet(1); return 'Belonging feels good.'; }]
-  ]},
-  {id:'lonely', w:1.5, ok:() => S.alive && lone() > 60, t:() => 'You feel lonely lately.', c:[
-    ['Reach out to someone', () => { const f = fr(); if (f.lvl) f.lvl = cl(f.lvl+8); ch({mental:4, happy:3}); return 'Reaching out helped.'; }],
-    ['Stay in', () => { ch({mental:-3}); return 'The quiet felt heavier.'; }]
-  ]},
-  {id:'old', w:1, ok:() => S.people.some(p => p.rel === 'Former friend'), t:() => 'An old friend messages you.', c:[
-    ['Reply', () => { const p = S.people.find(p => p.rel === 'Former friend'); p.rel = 'Friend'; p.lvl = 40; if(S.alive) ch({happy:3}); return 'You reconnected with ' + p.name + '.'; }],
-    ['Ignore', () => 'The moment passed.']
+const EV=[
+  {id:'bully',w:3,ok:()=>S.alive&&S.age<24,t:bullyR,c:[['Ignore it',()=>{ch({stress:6,mental:-3});return'You let it go, but it stung.'}],['Tell someone you trust',()=>{ch({stress:-2,mental:3,self:2});const f=fr();if(f.lvl)f.lvl=cl(f.lvl+8);return'A friend stood by you.'}],['Stand up for yourself',()=>C(.55)?(ch({conf:6,stress:-2}),'You spoke up and they backed off.'):(ch({stress:5,conf:2}),'It got heated, but you held your ground.')]]},
+  {id:'offer',w:2,ok:()=>S.alive&&S.age>=14&&!S.retired,t:()=>'A local business offers you a job.',c:[['Accept',()=>{const i=rj();if(i==null)return'The offer fell through.';S.job={i,lvl:0,perf:55,yrs:0};hist('Started work as '+JOBS[i][0]+'.');return'You are now working as '+JOBS[i][0]+'.'}],['Decline',()=>'You politely said no.']]},
+  {id:'win',w:1.5,ok:()=>S.alive&&S.age>=16,t:()=>'You win a small prize draw!',c:[['Spend it',()=>{const n=R(200,3000);S.cash+=n;ch({happy:6});return'You spent '+M(n)+'.'}],['Save it',()=>{const n=R(200,3000);S.bank+=n;ch({happy:2,stress:-2});return'You saved '+M(n)+'.'}]]},
+  {id:'party',w:2,ok:()=>S.alive&&S.age>=14,t:()=>'You are invited to a party.',c:[['Go',()=>C(.2)?(ch({stress:3,happy:1}),'It was awkward.'):(ch({happy:6,stress:-3}),'Great night!')],['Stay home',()=>{ch({stress:-2});return'A quiet night in.'}]]},
+  {id:'ally',w:1.5,ok:()=>S.alive&&frs().length>0,t:()=>'A friend defends you.',c:[['Thank them',()=>{const f=fr();f.lvl=cl(f.lvl+10);ch({happy:4,mental:4});return'Friendship strengthened.'}]]},
+  {id:'crash',w:1.5,ok:()=>S.alive&&S.cars.length>0,t:()=>'Your vehicle is in a minor accident.',c:[['Pay for repairs',()=>{pay(R(500,3000));S.cars[0].cond=cl(S.cars[0].cond-15);ch({stress:5});return'Repairs paid.'}]]},
+  {id:'inh',w:.5,ok:()=>S.alive&&S.age>=25,t:()=>'A relative leaves you an inheritance.',c:[['Accept',()=>{const n=R(2000,40000);S.cash+=n;ch({happy:3,stress:4});hist('Received inheritance of '+M(n)+'.');return'You received '+M(n)+'.'}]]},
+  {id:'bill',w:2,ok:()=>S.alive&&S.age>=19,t:()=>'An unexpected bill arrives.',c:[['Pay from savings',()=>{pay(R(500,3000)*ci());ch({stress:3});return'Bill paid.'}],['Put it on credit',()=>{S.debt+=R(500,3000)*ci();ch({stress:7});return'Debt grew.'}]]},
+  {id:'hobby',w:2,ok:()=>S.alive,t:()=>'You get curious about a new hobby.',c:[['Art or music',()=>{ch({happy:5,conf:3});return'Creative outlet found.'}],['A sport',()=>{ch({fit:6,happy:4});return'Staying active feels great.'}],['Gaming',()=>{ch({happy:4,fit:-2});return'Fun community.'}]]},
+  {id:'meet',w:2.5,ok:()=>S.alive,t:()=>'You meet someone interesting.',c:[['Chat',()=>{A.meet(1);return'You exchanged numbers.'}],['Keep walking',()=>'Maybe next time.']]},
+  {id:'rill',w:2,ok:()=>fam().length>0,t:()=>'A family member becomes unwell.',c:[['Visit and help',()=>{const f=P(fam());f.lvl=cl(f.lvl+8);f.health=cl(f.health+8);if(S.alive)ch({stress:5,mental:2});return'You helped '+f.name+'.'}],['Send money',()=>{if(S.alive)pay(500*ci());return'You helped with costs.'}]]},
+  {id:'trip',w:1,ok:()=>S.alive&&S.age>=18,t:()=>'Friends invite you on a trip.',c:[['Go',()=>{pay(2500*ci());ch({happy:9,stress:-8});return'Unforgettable memories.'}],['Decline',()=>'You stayed home.']]},
+  {id:'work',w:2,ok:()=>S.alive&&!!S.job,t:()=>'Tense moment at work.',c:[['Handle professionally',()=>{S.job.perf=cl(S.job.perf+6);return'Boss noticed.'}],['Vent',()=>{S.job.perf=cl(S.job.perf-5);ch({stress:3});return'Not helpful.'}]]},
+  {id:'wdisc',w:1.2,ok:()=>S.alive&&S.job&&(S.sex!=='Straight'||S.nat!==S.country||/Trans|Non|Other/.test(S.gender)),t:()=>'A colleague makes an unkind comment.',c:[['Report it',()=>{ch({stress:2,self:3});return'HR took it seriously.'}],['Let it go',()=>{ch({stress:6,mental:-3});return'It weighed on you.'}],['Find allies',()=>{ch({mental:4,self:3});return'Coworkers backed you.'}]]},
+  {id:'fest',w:1,ok:()=>S.alive,t:()=>'A festival comes to '+S.city+'.',c:[['Go along',()=>{ch({happy:4});return'Good food and people.'}],['Skip it',()=>'You rested.']]},
+  {id:'dinner',w:2,ok:()=>fam().length>0,t:()=>'Family celebration.',c:[['Join in',()=>{fam().forEach(p=>p.lvl=cl(p.lvl+4));if(S.alive)ch({happy:5,mental:3});return'Warm evening.'}],['Skip it',()=>{fam().forEach(p=>p.lvl=cl(p.lvl-3));return'Some were disappointed.'}]]},
+  {id:'kid',w:2,ok:()=>pp('Child').some(p=>p.age>5&&p.age<18),t:()=>'Your child is struggling at school.',c:[['Help and listen',()=>{const k=P(pp('Child'));k.lvl=cl(k.lvl+8);if(S.alive)ch({stress:3});return'Child felt supported.'}],['Hire a tutor',()=>{if(S.alive)pay(1500*ci());return'Grades improved.'}]]},
+  {id:'exam',w:2,ok:()=>S.alive&&S.age>=14&&S.age<=18,t:()=>'Exam season is stressful.',c:[['Study hard',()=>{S.gpa=cl(S.gpa+6);ch({stress:5});return'Hard work paid off.'}],['Relax',()=>{S.gpa=cl(S.gpa-3);ch({stress:-4,happy:2});return'You looked after yourself.'}]]},
+  {id:'ident',w:1,ok:()=>S.alive&&S.age>=13&&S.age<=35&&S.sex==='Questioning',t:()=>'You have been thinking about who you are.',c:[['Talk it over',()=>{ch({mental:4,self:4});return'You can update identity on Overview.'}],['Keep private',()=>'That is okay.']]},
+  {id:'acc',w:1,ok:()=>S.alive,t:()=>'You meet a welcoming group.',c:[['Join them',()=>{ch({happy:5,self:5,mental:4});A.meet(1);return'Belonging feels good.'}]]},
+  {id:'lonely',w:1.5,ok:()=>S.alive&&lone()>60,t:()=>'You feel lonely.',c:[['Reach out',()=>{const f=fr();if(f.lvl)f.lvl=cl(f.lvl+8);ch({mental:4,happy:3});return'Reaching out helped.'}],['Stay in',()=>{ch({mental:-3});return'The quiet felt heavier.'}]]},
+  {id:'old',w:1,ok:()=>S.people.some(p=>p.rel==='Former friend'),t:()=>'An old friend messages you.',c:[['Reply',()=>{const p=S.people.find(p=>p.rel==='Former friend');p.rel='Friend';p.lvl=40;if(S.alive)ch({happy:3});return'You reconnected with '+p.name+'.'}],['Ignore',()=>'The moment passed.']]},
+  {id:'enemyAttack',w:2.5,ok:()=>S.alive&&S.people.some(p=>p.alive&&p.enemy),t:()=>{const e=P(S.people.filter(p=>p.alive&&p.enemy));return`${e.name} (your enemy) confronts you violently.`},c:[
+    ['Fight back',()=>{const e=P(S.people.filter(p=>p.alive&&p.enemy));if(C(.4+S.fit/200)){e.health=cl(e.health-30);ch({stress:8,conf:4});return'You defended yourself. They backed off.'}else{ch({health:-R(15,40),stress:15});if(S.health<10)return die('injuries from an attack by '+e.name);return'They injured you, but you survived.'}}],
+    ['Call for help',()=>{ch({stress:6});return'Help arrived. The police got involved.'}],
+    ['Try to reason',()=>{const e=P(S.people.filter(p=>p.alive&&p.enemy));if(C(.25)){e.enemy=0;e.lvl=20;return'They calmed down... for now.'}else{ch({health:-R(10,25),stress:12});return'They would not listen and attacked you.'}}]
   ]}
 ];
 
-function doEvents() {
-  const n = C(.6) ? (C(.2) ? 2 : 1) : 0;
-  for (let i = 0; i < n; i++) {
-    const o = EV.filter(e => e.ok() && !(S.seen[e.id] > S.age - 4) && !Q.some(q => q.id === e.id));
-    if (!o.length) break;
-    let r = Math.random() * o.reduce((a,e) => a + e.w, 0), e = o[0];
-    for (const x of o) { r -= x.w; if (r <= 0) { e = x; break; } }
-    S.seen[e.id] = S.age;
-    Q.push({...e, txt: e.t()});
+function doEvents(){
+  const n=C(.6)?(C(.2)?2:1):0;
+  for(let i=0;i<n;i++){
+    const o=EV.filter(e=>e.ok()&&!(S.seen[e.id]>S.age-4)&&!Q.some(q=>q.id===e.id));
+    if(!o.length)break;
+    let r=Math.random()*o.reduce((a,e)=>a+e.w,0),e=o[0];
+    for(const x of o){r-=x.w;if(r<=0){e=x;break}}
+    S.seen[e.id]=S.age;Q.push({...e,txt:e.t()});
   }
 }
-
-function nextEv() {
-  const e = Q.shift();
-  if (!e) { afterYear(); return; }
-  modal('Life event', e.txt, e.c.map(c => [c[0], () => {
-    const r = c[1]();
-    note(r);
-    save();
-    modal('Outcome', r, [['Continue', nextEv]]);
-  }]));
+function nextEv(){
+  const e=Q.shift();
+  if(!e){afterYear();return}
+  modal('Life event',e.txt,e.c.map(c=>[c[0],()=>{const r=c[1]();note(r);save();modal('Outcome',r,[['Continue',nextEv]])}]));
 }
 
 // ---------- simulation ----------
-function pay(n) {
-  if (!S.alive) return;
-  if (S.cash >= n) { S.cash -= n; return; }
-  n -= S.cash; S.cash = 0;
-  if (S.bank >= n) { S.bank -= n; return; }
-  n -= S.bank; S.bank = 0;
-  S.debt += n;
-  ch({stress:4});
-}
+function pay(n){if(!S.alive)return;if(S.cash>=n){S.cash-=n;return}n-=S.cash;S.cash=0;if(S.bank>=n){S.bank-=n;return}n-=S.bank;S.bank=0;S.debt+=n;ch({stress:4})}
+const mort=(a,h,sev)=>Math.min(.9,(a<40?.0006:a<60?.004:a<75?.02:a<90?.08:.25)*(1+(55-h)/50)+sev*.012*(sev>4?2:1));
+const close=p=>p.lvl>40||FAM.includes(p.rel);
 
-const mort = (a,h,sev) => Math.min(.9, (a<40?.0006 : a<60?.004 : a<75?.02 : a<90?.08 : .25) * (1 + (55-h)/50) + sev*.012*(sev>4?2:1));
-const close = p => p.lvl > 40 || FAM.includes(p.rel);
-
-function npcs() {
-  const add = [];
-  S.people.forEach(p => {
-    if (!p.alive) return;
+function npcs(){
+  const add=[];
+  S.people.forEach(p=>{
+    if(!p.alive)return;
     p.age++;
-    if (C(mort(p.age, p.health, 0))) {
-      p.alive = 0;
-      p.cause = p.age > 75 ? 'old age' : P(['an illness','a medical complication','an unexpected illness']);
-      if (close(p) && S.alive) {
-        const l = p.lvl / 100;
-        ch({happy: -12*l - 3, mental: -10*l - 2, stress: 12*l});
-        S.loss = S.age;
-      }
-      const m = `${p.name} (${p.rel}) passed away at ${p.age}.`;
-      note('💔 ' + m);
-      hist(m);
-      return;
+    if(C(mort(p.age,p.health,0))){
+      p.alive=0;p.cause=p.age>75?'old age':P(['an illness','a medical complication','an unexpected illness']);
+      if(close(p)&&S.alive){const l=p.lvl/100;ch({happy:-12*l-3,mental:-10*l-2,stress:12*l});S.loss=S.age}
+      const m=`${p.name} (${p.rel}) passed away at ${p.age}.`;note('💔 '+m);hist(m);return;
     }
-    p.health = cl(p.health + (p.age > 50 ? -R(0,4) : R(-2,2)));
-    if (C(.03 + (p.age > 55 ? .03 : 0))) {
-      p.health = cl(p.health - R(10,25));
-      if (close(p)) note(p.name + ' has been unwell this year.');
+    p.health=cl(p.health+(p.age>50?-R(0,4):R(-2,2)));
+    if(C(.03+(p.age>55?.03:0))){p.health=cl(p.health-R(10,25));if(close(p))note(p.name+' has been unwell this year.')}
+    const t=S.touched[p.id]||0;
+    if(['Friend','Best friend','Acquaintance'].includes(p.rel)&&!t)p.lvl=cl(p.lvl-R(2,6));
+    else if(p.rel==='Partner'&&!t)p.lvl=cl(p.lvl-R(1,4));
+    else if(!t&&FAM.includes(p.rel))p.lvl=cl(p.lvl-R(0,2));
+    if(['Friend','Best friend','Acquaintance'].includes(p.rel)&&p.lvl<10){p.rel='Former friend';note('You drifted apart from '+p.name+'.')}
+    if(p.rel==='Partner'&&p.lvl<20){p.rel='Ex';p.m=0;note('You and '+p.name+' drifted apart.');hist('Relationship with '+p.name+' ended.')}
+    if(p.age>=66)p.job='Retired';else if(p.age>=18&&(!p.job||C(.08)))p.job=P(JOBS)[0];
+    if(p.age>=20&&!['Partner','Ex'].includes(p.rel)&&!p.sp&&C(.05))p.sp=P(FN);
+    if(p.sp&&!p.wed&&C(.04)){p.wed=1;if(close(p))note(`${p.name} got married!`)}
+    if(p.sp&&p.age>=22&&p.age<=40&&C(.04)){p.nk=(p.nk||0)+1;if(close(p))note(`${p.name} welcomed a baby.`)}
+    if(C(.03)){p.city=P(WORLD[P(Object.keys(WORLD))]);if(close(p))note(`${p.name} moved to ${p.city}.`)}
+    // Grandchildren
+    if(p.rel==='Child'&&p.age>=24&&p.age<=38&&C(.05)){
+      const g=mkP('Grandchild',0,null,S.last);g.lvl=55;g.par=p.name;add.push(g);
+      note(`🍼 ${p.name} had a baby — you are a grandparent!`);hist(`Became a grandparent: ${g.name} was born.`);
     }
-    const t = S.touched[p.id] || 0;
-    if (['Friend','Best friend','Acquaintance'].includes(p.rel) && !t) p.lvl = cl(p.lvl - R(2,6));
-    else if (p.rel === 'Partner' && !t) p.lvl = cl(p.lvl - R(1,4));
-    else if (!t && FAM.includes(p.rel)) p.lvl = cl(p.lvl - R(0,2));
-
-    if (['Friend','Best friend','Acquaintance'].includes(p.rel) && p.lvl < 10) {
-      p.rel = 'Former friend';
-      note('You drifted apart from ' + p.name + '.');
-    }
-    if (p.rel === 'Partner' && p.lvl < 20) {
-      p.rel = 'Ex'; p.m = 0;
-      note('You and ' + p.name + ' drifted apart.');
-      hist('Relationship with ' + p.name + ' ended.');
-    }
-    if (p.age >= 66) p.job = 'Retired';
-    else if (p.age >= 18 && (!p.job || C(.08))) p.job = P(JOBS)[0];
-
-    if (p.age >= 20 && !['Partner','Ex'].includes(p.rel) && !p.sp && C(.05)) p.sp = P(FN);
-    if (p.sp && !p.wed && C(.04)) {
-      p.wed = 1;
-      if (close(p)) note(`${p.name} got married!`);
-    }
-    if (p.sp && p.age >= 22 && p.age <= 40 && C(.04)) {
-      p.nk = (p.nk || 0) + 1;
-      if (close(p)) note(`${p.name} welcomed a baby.`);
-    }
-    if (C(.03)) {
-      p.city = P(WORLD[P(Object.keys(WORLD))]);
-      if (close(p)) note(`${p.name} moved to ${p.city}.`);
-    }
-    if (p.rel === 'Child' && p.age >= 24 && p.age <= 38 && C(.05)) {
-      const g = mkP('Grandchild', 0, null, S.last);
-      g.lvl = 55; g.par = p.name;
-      add.push(g);
-      note(`🍼 ${p.name} had a baby — you are a grandparent!`);
-      hist(`Became a grandparent: ${g.name} was born.`);
+    // Great-grandchildren
+    if(p.rel==='Grandchild'&&p.age>=24&&p.age<=40&&C(.04)){
+      const gg=mkP('Great-grandchild',0,null,S.last);gg.lvl=50;gg.par=p.name;add.push(gg);
+      note(`🍼 ${p.name} had a baby — you are a great-grandparent!`);hist(`Became a great-grandparent: ${gg.name} was born.`);
     }
   });
   S.people.push(...add);
 }
 
-function illness() {
-  if (!S.alive) return;
-  if (S.ill) {
-    const i = S.ill, tr = i.t;
-    const rec = i.sev <= 3 ? .65 + (tr ? .3 : 0) : .04 + (tr ? .2 : 0);
-    i.t = 0;
-    if (C(rec)) {
-      hist('Recovered from ' + i.name + '.');
-      note('You recovered from ' + i.name + '.');
-      S.ill = null;
-      ch({happy:4, health:3});
-    } else {
-      ch({health: -i.sev * (tr ? 1 : 2), mental: -i.sev/2, stress: i.sev});
-      if (i.sev >= 5 && !tr && C(.12)) ch({health:-12});
-    }
-  } else {
-    for (const [n,s,p,a] of ILL) {
-      if (S.age >= a && C(p * (1 + (55 - S.health)/80))) {
-        S.ill = {name:n, sev:s, t:0};
-        hist('Diagnosed with ' + n + '.');
-        note('You feel unwell: ' + n + '. Visit a doctor in the Health tab.');
-        ch({stress: s*2, mental: -s});
-        break;
-      }
-    }
+function illness(){
+  if(!S.alive)return;
+  if(S.ill){
+    const i=S.ill,tr=i.t;const rec=i.sev<=3?.65+(tr?.3:0):.04+(tr?.2:0);i.t=0;
+    if(C(rec)){hist('Recovered from '+i.name+'.');note('You recovered from '+i.name+'.');S.ill=null;ch({happy:4,health:3})}
+    else{ch({health:-i.sev*(tr?1:2),mental:-i.sev/2,stress:i.sev});if(i.sev>=5&&!tr&&C(.12))ch({health:-12})}
+  }else{
+    for(const[n,s,p,a]of ILL)if(S.age>=a&&C(p*(1+(55-S.health)/80))){S.ill={name:n,sev:s,t:0};hist('Diagnosed with '+n+'.');note('You feel unwell: '+n+'.');ch({stress:s*2,mental:-s});break}
   }
 }
 
-function costs() {
-  if (!S.alive) return 0;
-  const k = ci();
-  let e = 0;
-  if (S.age >= 18) {
-    e += 5300 * k + (S.renting ? S.renting.rent : 0) +
-         S.homes.reduce((a,h) => a + h.maint, 0) +
-         S.cars.reduce((a,c) => a + c.maint * (1 + (100 - c.cond)/100), 0) +
-         (S.cars.length ? 0 : 1200 * k);
-    e += pp('Child').filter(c => c.age < 18).length * 6000 * k;
-  }
+function costs(){
+  if(!S.alive)return 0;
+  const k=ci();let e=0;
+  if(S.age>=18){e+=5300*k+(S.renting?S.renting.rent:0)+S.homes.reduce((a,h)=>a+h.maint,0)+S.cars.reduce((a,c)=>a+c.maint*(1+(100-c.cond)/100),0)+(S.cars.length?0:1200*k);e+=pp('Child').filter(c=>c.age<18).length*6000*k}
   return e;
 }
 
-function ageUp() {
-  if ($('#m').className === 'on') return;
+function ageUp(silent=false){
+  if($('#m').className==='on'&&!silent)return;
+  S.age++;S.log=[];S.done={};
+  if(S.alive)note(`🎂 You turned ${S.age}.`);
+  else note(`📅 Year ${S.age} (died at ${S.deathAge}). World continues...`);
 
-  S.age++;
-  S.log = [];
-  S.done = {};
-
-  if (S.alive) {
-    note(`🎂 You turned ${S.age}.`);
-  } else {
-    note(`📅 Year ${S.age} (you passed away at ${S.deathAge}). The world continues...`);
+  if(S.alive){
+    const sv=S.ill&&S.ill.sev>4?S.ill.sev*(S.ill.t?.5:1):0;
+    if(C(mort(S.age,S.health,sv)))return die(sv?S.ill.name+' complications':S.age>75?'natural causes':P(['a sudden medical complication','an unexpected illness']));
   }
-
-  if (S.alive) {
-    const sv = S.ill && S.ill.sev > 4 ? S.ill.sev * (S.ill.t ? .5 : 1) : 0;
-    if (C(mort(S.age, S.health, sv))) {
-      return die(sv ? S.ill.name + ' complications' : S.age > 75 ? 'natural causes in old age' : P(['a sudden medical complication','an unexpected illness']));
-    }
+  illness();npcs();
+  if(S.alive){
+    if(S.age===18){S.edu=S.gpa>=38?1:0;hist(S.edu?'Graduated secondary school.':'Left school.');note(S.edu?'🎓 Graduated!':'Left without certificate.')}
+    if(S.age<18)S.gpa=cl(S.gpa+(S.int-50)/20+(S.effort?6:-2)+R(-5,5));
+    if(S.study){const s=S.study;pay(s.cost*ci());S.gpa=cl(S.gpa+(S.int-50)/20+(S.effort?5:-3)+R(-5,5));
+      if(S.gpa<25&&C(.5)){note('Failed and dropped out of '+s.n+'.');hist('Dropped out of '+s.n+'.');S.study=null;ch({stress:6,self:-4})}
+      else if(--s.left<=0){S.edu=Math.max(S.edu,s.lvl);if(s.n==='Online course')S.int=cl(S.int+4);hist('Completed '+s.n+'.');note('🎓 Completed '+s.n+'!');S.study=null}}
+    S.effort=0;let inc=0;
+    if(S.job){const j=S.job;inc=sal(j)*.78;S.earn+=sal(j);j.yrs++;j.perf=cl(j.perf+R(-8,8)+(S.mental-50)/20+(S.push?8:0)+(S.int-50)/25);S.stress=cl(S.stress+JOBS[j.i][4]/5-1.5);
+      if(j.perf<20&&C(.5)){note('Fired.');hist('Fired from '+jt()+'.');S.job=null;ch({stress:12,happy:-8,self:-5})}
+      else if(j.perf>65&&j.lvl<4&&C(.3)){j.lvl++;note('📈 Promoted!');hist('Promoted to '+jt()+'.')}
+      if(S.age>=75)A.ret(1);
+    }else if(S.retired)inc=S.pension;else if(S.age>=18&&!S.study)inc=6000*ci();
+    S.push=0;S.cash+=inc;S.bank*=1.02;S.debt*=1.08;pay(costs());
+    if(S.age>=18&&(S.debt>inc*.6||S.cash+S.bank<500))ch({stress:5});
   }
-
-  illness();
-  npcs();
-
-  if (S.alive) {
-    if (S.age === 18) {
-      S.edu = S.gpa >= 38 ? 1 : 0;
-      hist(S.edu ? 'Graduated from secondary school.' : 'Left school without graduating.');
-      note(S.edu ? '🎓 You graduated!' : 'You left school without a certificate.');
-    }
-    if (S.age < 18) {
-      S.gpa = cl(S.gpa + (S.int - 50)/20 + (S.effort ? 6 : -2) + R(-5,5));
-    }
-    if (S.study) {
-      const s = S.study;
-      pay(s.cost * ci());
-      S.gpa = cl(S.gpa + (S.int - 50)/20 + (S.effort ? 5 : -3) + R(-5,5));
-      if (S.gpa < 25 && C(.5)) {
-        note('You failed your courses and dropped out of ' + s.n + '.');
-        hist('Dropped out of ' + s.n + '.');
-        S.study = null;
-        ch({stress:6, self:-4});
-      } else if (--s.left <= 0) {
-        S.edu = Math.max(S.edu, s.lvl);
-        if (s.n === 'Online course') S.int = cl(S.int + 4);
-        hist('Completed ' + s.n + '.');
-        note('🎓 You completed ' + s.n + '!');
-        S.study = null;
-      }
-    }
-    S.effort = 0;
-    let inc = 0;
-    if (S.job) {
-      const j = S.job;
-      inc = sal(j) * .78;
-      S.earn += sal(j);
-      j.yrs++;
-      j.perf = cl(j.perf + R(-8,8) + (S.mental - 50)/20 + (S.push ? 8 : 0) + (S.int - 50)/25);
-      S.stress = cl(S.stress + JOBS[j.i][4]/5 - 1.5);
-      if (j.perf < 20 && C(.5)) {
-        note('You were fired from your job.');
-        hist('Fired from ' + jt() + '.');
-        S.job = null;
-        ch({stress:12, happy:-8, self:-5});
-      } else if (j.perf > 65 && j.lvl < 4 && C(.3)) {
-        j.lvl++;
-        note('📈 Promoted to ' + jt() + '!');
-        hist('Promoted to ' + jt() + '.');
-      }
-      if (S.age >= 75) A.ret(1);
-    } else if (S.retired) {
-      inc = S.pension;
-    } else if (S.age >= 18 && !S.study) {
-      inc = 6000 * ci();
-    }
-    S.push = 0;
-    S.cash += inc;
-    S.bank *= 1.02;
-    S.debt *= 1.08;
-    pay(costs());
-
-    if (S.age >= 18 && (S.debt > inc * .6 || S.cash + S.bank < 500)) ch({stress:5});
+  S.cars.forEach(c=>{c.val*=c.cat==='Classic car'?1.03:c.cat==='Supercar'?.93:.9;c.cond=cl(c.cond-R(2,Math.max(3,(100-c.rel)/8+4)))});
+  S.homes.forEach(h=>h.val*=1+R(-1,6)/100);
+  if(S.alive){
+    S.stress=S.stress-(S.stress-25)*.15;S.happy+=(60-S.happy)*.04;S.mental+=(60-S.mental)*.03;
+    if(S.age>35)S.fit=cl(S.fit-R(0,2));if(S.age>45)S.health=cl(S.health-R(0,3));
+    if(S.fit>60)ch({happy:1,health:1});if(lone()>65)ch({happy:-3,mental:-2});
+    if(S.stress>70)ch({mental:-4,happy:-3,health:-2});if(S.mental<30)ch({happy:-2});if(S.debt>20000)ch({stress:3});
+    ['happy','mental','stress','fit','health','conf','self'].forEach(k=>S[k]=cl(S[k]));
   }
-
-  S.cars.forEach(c => {
-    c.val *= c.cat === 'Classic car' ? 1.03 : c.cat === 'Supercar' ? .93 : .9;
-    c.cond = cl(c.cond - R(2, Math.max(3, (100 - c.rel)/8 + 4)));
-  });
-  S.homes.forEach(h => h.val *= 1 + R(-1,6)/100);
-
-  if (S.alive) {
-    S.stress = S.stress - (S.stress - 25) * .15;
-    S.happy += (60 - S.happy) * .04;
-    S.mental += (60 - S.mental) * .03;
-
-    if (S.age > 35) S.fit = cl(S.fit - R(0,2));
-    if (S.age > 45) S.health = cl(S.health - R(0,3));
-    if (S.fit > 60) ch({happy:1, health:1});
-    if (lone() > 65) ch({happy:-3, mental:-2});
-    if (S.stress > 70) ch({mental:-4, happy:-3, health:-2});
-    if (S.mental < 30) ch({happy:-2});
-    if (S.debt > 20000) ch({stress:3});
-
-    ['happy','mental','stress','fit','health','conf','self'].forEach(k => S[k] = cl(S[k]));
-  }
-
-  doEvents();
-  S.touched = {};
-  save();
-  Q.length ? nextEv() : afterYear();
+  doEvents();S.touched={};save();
+  if(silent)return;
+  Q.length?nextEv():afterYear();
 }
 
-function afterYear() {
-  if (S.alive && crisis() && S.cs !== S.age) {
-    S.cs = S.age;
-    modal('Your character is struggling',
-      'Things feel very heavy for ' + S.name + ' right now. Support can help. Would you like them to reach out?',
-      [['Get support for them', A.sup], ['Not now', render]]);
-    save();
-    return;
-  }
-  save();
-  render();
+function afterYear(){
+  if(S.alive&&crisis()&&S.cs!==S.age){S.cs=S.age;modal('Your character is struggling','Things feel very heavy. Support can help.',[['Get support',A.sup],['Not now',render]]);save();return}
+  save();render();
+}
+const crisis=()=>(S.mental<18&&S.happy<18&&S.stress>80)||(S.age-S.loss<=1&&S.mental<28&&S.happy<28);
+
+function die(cause){
+  S.alive=0;S.cause=cause;S.deathAge=S.age;hist('Died of '+cause+'.');
+  const nw=worth();
+  if(nw>1e6)S.ach.push('Became a millionaire');if(S.age>=90)S.ach.push('Lived past 90');if(S.edu>=3)S.ach.push('Earned a degree');
+  if(pp('Child').length)S.ach.push('Raised a family');if(S.people.some(p=>p.m))S.ach.push('Got married');if(S.job&&S.job.lvl>=3)S.ach.push('Reached top of career');
+  save();Q=[];
+  modal(S.name+' '+S.last+' has passed away',`Age ${S.age}, from ${cause}.<br>Lifetime earnings: ${M(S.earn)}<br>Net worth: ${M(nw)}<br>Family: ${S.people.filter(p=>p.alive&&FAM.includes(p.rel)).length} living relatives<br>Achievements: ${S.ach.join(', ')||'A life well lived'}<br><br><small>You can keep aging the world.</small>`,
+    [['Continue watching the world',()=>render()],['View life history',()=>{tab='Life History';render()}],['Main menu',()=>{scr='menu';render()}]]);
 }
 
-const crisis = () => (S.mental < 18 && S.happy < 18 && S.stress > 80) || (S.age - S.loss <= 1 && S.mental < 28 && S.happy < 28);
-
-function die(cause) {
-  S.alive = 0;
-  S.cause = cause;
-  S.deathAge = S.age;
-  hist('Died of ' + cause + '.');
-  const nw = worth();
-  if (nw > 1e6) S.ach.push('Became a millionaire');
-  if (S.age >= 90) S.ach.push('Lived past 90');
-  if (S.edu >= 3) S.ach.push('Earned a degree');
-  if (pp('Child').length) S.ach.push('Raised a family');
-  if (S.people.some(p => p.m)) S.ach.push('Got married');
-  if (S.job && S.job.lvl >= 3) S.ach.push('Reached the top of a career');
-  save();
-  Q = [];
-  modal(
-    S.name + ' ' + S.last + ' has passed away',
-    `Age ${S.age}, from ${cause}.<br>Lifetime earnings: ${M(S.earn)}<br>Net worth: ${M(nw)}<br>Family: ${S.people.filter(p => p.alive && FAM.includes(p.rel)).length} living relatives<br>Achievements: ${S.ach.join(', ') || 'A life well lived'}<br><br><small>You can keep aging the world to watch your family continue.</small>`,
-    [
-      ['Continue watching the world', () => { render(); }],
-      ['View life history', () => { tab = 'Life History'; render(); }],
-      ['Main menu', () => { scr = 'menu'; render(); }]
-    ]
-  );
+async function cutscene(){
+  const o=$('#cut'),t=$('#ct');const sl=ms=>new Promise(r=>setTimeout(r,ms));
+  o.className='on';for(const m of CUT){t.textContent=m;await sl(60);t.style.opacity=1;await sl(3800);t.style.opacity=0;await sl(1900)}
+  S.alive=0;S.cause='a quiet, fictional story ending';S.deathAge=S.age;hist('Their story came to a quiet close.');save();o.className='';scr='menu';render();
 }
 
-async function cutscene() {
-  const o = $('#cut'), t = $('#ct');
-  const sl = ms => new Promise(r => setTimeout(r, ms));
-  o.className = 'on';
-  for (const m of CUT) {
-    t.textContent = m;
-    await sl(60);
-    t.style.opacity = 1;
-    await sl(3800);
-    t.style.opacity = 0;
-    await sl(1900);
+// ---------- Phone & Dialogue ----------
+function openPhone(){
+  phoneApp='home';chatTarget=null;chatLog=[];
+  renderPhone();
+  $('#phone').className='on';
+}
+function closePhone(){$('#phone').className='';render()}
+function renderPhone(){
+  let content='';
+  if(phoneApp==='home'){
+    content=`<div class="phone-apps">
+      <div class="app-icon" onclick="phoneApp='messages';renderPhone()">💬<br>Messages</div>
+      <div class="app-icon" onclick="phoneApp='camera';renderPhone()">📷<br>Camera</div>
+      <div class="app-icon" onclick="phoneApp='books';renderPhone()">📚<br>Books</div>
+      <div class="app-icon" onclick="phoneApp='youtube';renderPhone()">▶️<br>YouTube</div>
+      <div class="app-icon" onclick="phoneApp='dash';renderPhone()">⬛<br>Dash</div>
+      <div class="app-icon" onclick="closePhone()">❌<br>Close</div>
+    </div>`;
+  }else if(phoneApp==='messages'){
+    if(!chatTarget){
+      const people=S.people.filter(p=>p.alive);
+      content=`<div class="phone-back"><button onclick="phoneApp='home';renderPhone()">← Back</button></div>
+        <div style="padding:12px"><h3>Messages</h3>
+        ${people.map(p=>`<div class="c" style="margin:6px 0;cursor:pointer" onclick="startChat(${p.id})">${p.name} <small>(${p.rel})</small></div>`).join('')||'<p class="m">No one to message.</p>'}
+        </div>`;
+    }else{
+      const p=S.people.find(x=>x.id===chatTarget);
+      content=`<div class="phone-back"><button onclick="chatTarget=null;chatLog=[];renderPhone()">← Back</button> <b>${p.name}</b></div>
+        <div class="chat-log" id="chatLog">${chatLog.map(b=>`<div class="bubble ${b.who}">${b.text}</div>`).join('')}</div>
+        <div class="chat-options" id="chatOpts"></div>`;
+    }
+  }else if(phoneApp==='camera'){
+    content=`<div class="phone-back"><button onclick="phoneApp='home';renderPhone()">← Back</button></div>
+      <div style="padding:20px;text-align:center">
+        <div style="background:#222;height:280px;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;border:2px solid #444">
+          <div style="color:#666">📷 Camera Viewfinder<br><small>(simulated)</small></div>
+        </div>
+        <button onclick="toast('Photo saved to camera roll (fake)')">Take Photo</button>
+      </div>`;
+  }else if(phoneApp==='books'){
+    const books=['The Quantum Flibble of Zorblax','Whispers in the Neon Void','How to Train Your Invisible Llama','Chronicles of the Forgotten Spoon','The Silent Symphony of Socks'];
+    content=`<div class="phone-back"><button onclick="phoneApp='home';renderPhone()">← Back</button></div>
+      <div style="padding:12px"><h3>Library</h3>
+      ${books.map(b=>`<div class="c" style="margin:8px 0"><b>${b}</b><br><small>${gibberish(40)}</small></div>`).join('')}
+      </div>`;
+  }else if(phoneApp==='youtube'){
+    const vids=['I Tried Living as a Chud for 24 Hours','Why Do Dogs Eat their own Shit?','Silent Circles 100%','The Secret Life of Secret Lives','ASMR: Sorting The Soviet Union'];
+    content=`<div class="phone-back"><button onclick="phoneApp='home';renderPhone()">← Back</button></div>
+      <div style="padding:12px"><h3>YouTube</h3>
+      ${vids.map(v=>`<div class="c" style="margin:8px 0;display:flex;gap:10px">
+        <div style="width:80px;height:50px;background:#333;border-radius:6px;flex-shrink:0"></div>
+        <div><b>${v}</b><br><small>${gibberish(25)}</small></div>
+      </div>`).join('')}
+      </div>`;
+  }else if(phoneApp==='dash'){
+    content=`<div class="phone-back"><button onclick="phoneApp='home';renderPhone()">← Back</button></div>
+      <div style="padding:12px">
+        <h3>Geometrical Dashinator</h3>
+        <p class="m">Jump over the spikes. Survive 30 seconds to win.</p>
+        <canvas id="gameCanvas" width="360" height="200"></canvas>
+        <div style="margin-top:8px"><button onclick="startDash()">Start / Restart</button></div>
+      </div>`;
   }
-  S.alive = 0;
-  S.cause = 'a quiet, fictional story ending';
-  S.deathAge = S.age;
-  hist('Their story came to a quiet close.');
-  save();
-  o.className = '';
-  scr = 'menu';
-  render();
+  $('#phone').innerHTML=`<div class="phone-frame"><div class="phone-screen">
+    <div class="phone-status"><span>LIFE Phone</span><span>${new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span></div>
+    ${content}
+  </div></div>`;
+  if(phoneApp==='messages'&&chatTarget)showChatOptions();
+  if(phoneApp==='dash'){/* canvas ready */}
+}
+
+function gibberish(n){const w=['zorbl','flib','quor','vex','plom','narg','wibble','snorf','trix','blorf'];let s='';for(let i=0;i<n;i++)s+=P(w)+' ';return s.trim()+'.'}
+
+function startChat(id){
+  chatTarget=id;chatLog=[];
+  const p=S.people.find(x=>x.id===id);
+  chatLog.push({who:'them',text:`Hey... what's up?`});
+  renderPhone();
+}
+
+function showChatOptions(){
+  const p=S.people.find(x=>x.id===chatTarget);
+  if(!p)return;
+  const opts=[
+    {label:'Friendly / supportive',type:'nice'},
+    {label:'Ask how they are',type:'neutral'},
+    {label:p.enemy?'Threaten them':'Be cold / rude',type:'mean'}
+  ];
+  const el=$('#chatOpts');
+  if(!el)return;
+  el.innerHTML=opts.map((o,i)=>`<button onclick="sendChat('${o.type}')">${o.label}</button>`).join('');
+}
+
+function sendChat(type){
+  const p=S.people.find(x=>x.id===chatTarget);
+  if(!p)return;
+  let myText='', reply='', delta=0;
+  if(type==='nice'){
+    myText=P(['Hey, just checking in. How are you doing?','Thinking of you. Hope you\'re well.','Wanted to say hi and see if you need anything.']);
+    if(p.lvl>50){reply=P(['Aww thanks, that means a lot.','I\'m doing okay, glad you messaged.','You always know what to say.']);delta=6}
+    else if(p.lvl>25){reply=P(['Oh... thanks. I\'m alright.','Appreciate it.','Yeah, I\'m fine.']);delta=3}
+    else{reply=P(['Whatever.','Okay.','...']);delta=1}
+  }else if(type==='neutral'){
+    myText=P(['How have you been lately?','What\'s new with you?','Just wanted to catch up.']);
+    if(p.happy>60){reply=P(['Pretty good actually!','Life is decent right now.','Can\'t complain.']);delta=2}
+    else if(p.health<50){reply=P(['Not great... feeling rough.','Been better.','Struggling a bit.']);delta=1}
+    else{reply=P(['Same old.','Nothing much.','Just existing.']);delta=1}
+  }else{
+    myText=P(['I don\'t really want to talk to you.','You\'ve been a problem.','Stay away from me.']);
+    if(p.enemy||p.lvl<20){reply=P(['Likewise. Watch your back.','You\'ll regret that.','Hah. Cute.']);delta=-8;p.enemy=1}
+    else{reply=P(['Wow. Okay then.','Fine. Be like that.','Whatever you say.']);delta=-5}
+  }
+  chatLog.push({who:'me',text:myText});
+  chatLog.push({who:'them',text:reply});
+  p.lvl=cl(p.lvl+delta);
+  if(S.alive){ch({happy:type==='nice'?2:type==='mean'?-1:0});S.touched[p.id]=(S.touched[p.id]||0)+1}
+  renderPhone();
+  const log=$('#chatLog');if(log)log.scrollTop=log.scrollHeight;
+}
+
+// Geometry Dash mini-game
+let dashRunning=false,dashScore=0;
+function startDash(){
+  const canvas=$('#gameCanvas');if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  let x=40,y=150,vy=0,onGround=true,spikes=[],frame=0,alive=true;
+  dashRunning=true;dashScore=0;
+  function spawn(){spikes.push({x:380,w:20,h:30})}
+  function loop(){
+    if(!dashRunning)return;
+    frame++;
+    if(frame%90===0)spawn();
+    ctx.fillStyle='#1a1a2e';ctx.fillRect(0,0,360,200);
+    // ground
+    ctx.fillStyle='#333';ctx.fillRect(0,180,360,20);
+    // player
+    if(alive){
+      vy+=0.6;y+=vy;if(y>150){y=150;vy=0;onGround=true}
+      ctx.fillStyle='#5f8bff';ctx.fillRect(x,y,20,30);
+    }
+    // spikes
+    ctx.fillStyle='#fb7185';
+    for(let i=spikes.length-1;i>=0;i--){
+      const s=spikes[i];s.x-=4;
+      ctx.beginPath();ctx.moveTo(s.x,180);ctx.lineTo(s.x+10,180-s.h);ctx.lineTo(s.x+20,180);ctx.fill();
+      if(alive&&s.x<x+20&&s.x+20>x&&y+30>180-s.h){alive=false;toast('Crashed! Score: '+dashScore);dashRunning=false}
+      if(s.x<-20){spikes.splice(i,1);dashScore++}
+    }
+    ctx.fillStyle='#fff';ctx.font='14px sans-serif';ctx.fillText('Score: '+dashScore,10,20);
+    if(dashScore>=30){toast('You beat the level!');dashRunning=false;if(S.alive)ch({happy:5,conf:3})}
+    if(alive)requestAnimationFrame(loop);
+  }
+  canvas.onclick=()=>{if(onGround&&alive){vy=-10;onGround=false}};
+  loop();
 }
 
 // ---------- actions ----------
-const A = {
-  go(f) { f(); save(); render(); },
-  meet(q) {
-    if (!S.alive) return toast('You have passed away.');
-    const a = S.age < 18 ? cl(S.age + R(-2,2), 12, 17) : Math.max(18, S.age + R(-10,10));
-    const p = mkP('Acquaintance', a);
-    p.lvl = R(10,30);
-    S.people.push(p);
-    if (!q) { toast('You met ' + p.name + '.'); save(); render(); }
-  },
-  tm(id) {
-    if (!S.alive) return toast('You have passed away.');
-    const p = S.people.find(x => x.id === id);
-    if ((S.touched[id] || 0) >= 2) return toast('You have spent a lot of time together this year.');
-    S.touched[id] = (S.touched[id] || 0) + 1;
-    p.lvl = cl(p.lvl + R(4,9));
-    ch({happy:2, mental:1, stress:-2});
-    if (p.rel === 'Acquaintance' && p.lvl > 40) p.rel = 'Friend';
-    if (p.rel === 'Friend' && p.lvl > 78) p.rel = 'Best friend';
-    toast('You enjoyed time with ' + p.name + '.');
-    save(); render();
-  },
-  tk(id) {
-    if (!S.alive) return toast('You have passed away.');
-    const p = S.people.find(x => x.id === id);
-    S.touched[id] = (S.touched[id] || 0) + 1;
-    p.lvl = cl(p.lvl + R(2,5));
-    ch({mental:3});
-    toast('A good conversation.');
-    save(); render();
-  },
-  ar(id) {
-    if (!S.alive) return toast('You have passed away.');
-    const p = S.people.find(x => x.id === id);
-    p.lvl = cl(p.lvl - R(8,16));
-    p.arg = 1;
-    ch({stress:4});
-    toast('You argued with ' + p.name + '.');
-    save(); render();
-  },
-  ap(id) {
-    if (!S.alive) return toast('You have passed away.');
-    const p = S.people.find(x => x.id === id);
-    p.lvl = cl(p.lvl + (p.arg ? R(4,12) : 3));
-    p.arg = 0;
-    ch({stress:-2});
-    toast('You apologised.');
-    save(); render();
-  },
-  dt(id) {
-    if (!S.alive) return toast('You have passed away.');
-    const p = S.people.find(x => x.id === id);
-    if (partner()) return toast('You are already in a relationship.');
-    const g = gc(), sx = S.sex;
-    const att = sx === 'Straight' ? (g === 'Non-binary' || p.g !== g) :
-               (sx === 'Gay' || sx === 'Lesbian') ? (g === 'Non-binary' || p.g === g) : true;
-    if (!att) return toast(p.name + ' is not someone you are romantically drawn to.');
-    if ((S.age < 18 || p.age < 18) && !(p.age >= 16 && S.age >= 16 && Math.abs(S.age - p.age) <= 2))
-      return toast('Not appropriate at your ages.');
-    if (C(.3 + p.lvl/200 + S.look/300)) {
-      p.rel = 'Partner';
-      p.lvl = Math.max(p.lvl, 60);
-      hist('Started dating ' + p.name + '.');
-      toast(p.name + ' said yes! 💙');
-    } else {
-      p.lvl = cl(p.lvl - 5);
-      toast(p.name + ' just wants to be friends.');
+const A={
+  go(f){f();save();render()},
+  meet(q){if(!S.alive)return toast('You have passed away.');const a=S.age<18?cl(S.age+R(-2,2),12,17):Math.max(18,S.age+R(-10,10));const p=mkP('Acquaintance',a);p.lvl=R(10,30);S.people.push(p);if(!q){toast('You met '+p.name+'.');save();render()}},
+  tm(id){if(!S.alive)return toast('You have passed away.');const p=S.people.find(x=>x.id===id);if((S.touched[id]||0)>=2)return toast('Spent enough time together this year.');S.touched[id]=(S.touched[id]||0)+1;p.lvl=cl(p.lvl+R(4,9));ch({happy:2,mental:1,stress:-2});if(p.rel==='Acquaintance'&&p.lvl>40)p.rel='Friend';if(p.rel==='Friend'&&p.lvl>78)p.rel='Best friend';toast('Nice time with '+p.name+'.');save();render()},
+  tk(id){if(!S.alive)return toast('You have passed away.');const p=S.people.find(x=>x.id===id);S.touched[id]=(S.touched[id]||0)+1;p.lvl=cl(p.lvl+R(2,5));ch({mental:3});toast('Good conversation.');save();render()},
+  ar(id){if(!S.alive)return toast('You have passed away.');const p=S.people.find(x=>x.id===id);p.lvl=cl(p.lvl-R(8,16));p.arg=1;ch({stress:4});toast('You argued with '+p.name+'.');save();render()},
+  ap(id){if(!S.alive)return toast('You have passed away.');const p=S.people.find(x=>x.id===id);p.lvl=cl(p.lvl+(p.arg?R(4,12):3));p.arg=0;ch({stress:-2});toast('You apologised.');save();render()},
+  enemy(id){if(!S.alive)return toast('You have passed away.');const p=S.people.find(x=>x.id===id);p.enemy=1;p.lvl=cl(p.lvl-20);ch({stress:5});note('You and '+p.name+' are now enemies.');toast(p.name+' is now your enemy.');save();render()},
+  dt(id){if(!S.alive)return toast('You have passed away.');const p=S.people.find(x=>x.id===id);if(partner())return toast('Already in a relationship.');const g=gc(),sx=S.sex;const att=sx==='Straight'?(g==='Non-binary'||p.g!==g):(sx==='Gay'||sx==='Lesbian')?(g==='Non-binary'||p.g===g):true;if(!att)return toast(p.name+' is not someone you are drawn to.');if((S.age<18||p.age<18)&&!(p.age>=16&&S.age>=16&&Math.abs(S.age-p.age)<=2))return toast('Not appropriate at your ages.');if(C(.3+p.lvl/200+S.look/300)){p.rel='Partner';p.lvl=Math.max(p.lvl,60);hist('Started dating '+p.name+'.');toast(p.name+' said yes! 💙')}else{p.lvl=cl(p.lvl-5);toast(p.name+' just wants to be friends.')}save();render()},
+  bu(id){if(!S.alive)return toast('You have passed away.');const p=S.people.find(x=>x.id===id);p.rel='Ex';p.m=0;ch({happy:-5,stress:5});hist('Ended relationship with '+p.name+'.');save();render()},
+  mar(id){if(!S.alive)return toast('You have passed away.');const p=S.people.find(x=>x.id===id);if(S.age<18||p.age<18||p.lvl<65)return toast('Not ready (both 18+, relationship 65+).');pay(6000*ci());if(C(.85)){p.m=1;ch({happy:10});hist('Married '+p.name+'.');toast('Married! 💍')}else{p.lvl-=5;toast('They need more time.')}save();render()},
+  div(id){if(!S.alive)return toast('You have passed away.');const p=S.people.find(x=>x.id===id);modal('Divorce '+p.name+'?','Assets split.',[['Divorce',()=>{S.cash*=.75;S.bank*=.75;p.m=0;p.rel='Ex';ch({stress:10,happy:-8});hist('Divorced '+p.name+'.');save();render()},'d'],['Cancel',()=>{}]])},
+  rc(id){if(!S.alive)return toast('You have passed away.');const p=S.people.find(x=>x.id===id);if(C(.55)){p.rel='Friend';p.lvl=45;toast('You reconnected.')}else toast('They are not ready.');save();render()},
+  kd(id){if(!S.alive)return toast('You have passed away.');const p=S.people.find(x=>x.id===id);modal('Talk about children',`How do you bring it up with ${p.name}?`,[['We should have kids',()=>{p.plan=p.kids==='wants'||(p.kids==='undecided'&&C(.5))?'agree':p.kids==='undecided'?'wait':'disagree';if(p.plan==='disagree')p.lvl-=8;note('Discussion: '+p.plan);save();toast(p.plan==='agree'?'You both want a child!':p.plan==='wait'?'They want to wait.':'They do not want children.');render()}],['Let us wait',()=>{p.plan='wait';save();render()}],['I do not want kids',()=>{p.plan='none';if(p.kids==='wants')p.lvl-=6;save();render()}],['Consider adoption',()=>{p.plan=p.kids==='no'?'disagree':'adopt';save();toast(p.plan==='adopt'?'Agreed to look into adoption.':'They are not open to it.');render()}]])},
+  bb(id){if(!S.alive)return toast('You have passed away.');const p=S.people.find(x=>x.id===id);pay(3000*ci());if(!C(.45)){toast('Not this year.');save();return render()}const k=mkP('Child',0,null,S.last);k.lvl=90;S.people.push(k);ch({happy:10,stress:6});hist('Welcomed a child, '+k.name+'.');modal('A new arrival',k.name+' was born. 🍼',[['Wonderful',render]]);save()},
+  ad(id){if(!S.alive)return toast('You have passed away.');if(S.cash+S.bank<8000*ci())return toast('Adoption fees: '+M(8000*ci()));pay(8000*ci());const k=mkP('Child',R(0,8),null,S.last);k.lvl=70;S.people.push(k);ch({happy:9});hist('Adopted '+k.name+'.');toast('Welcome, '+k.name+'!');save();render()},
+  act(k){if(!S.alive)return toast('You have passed away.');const f=ACT.find(a=>a[0]===k);if(S.done[k]===S.age)return;const c=f[3]()||0;if(S.cash+S.bank<c)return toast('Cannot afford.');pay(c);S.done[k]=S.age;const r=f[4]();toast(r);note(r);save();render()},
+  sup(){if(!S.alive)return toast('You have passed away.');ch({mental:12,stress:-12,happy:6});const c=pp().sort((a,b)=>b.lvl-a.lvl)[0];if(c)c.lvl=cl(c.lvl+6);S.cs=S.age;toast('Support helped.');save();render()},
+  crisis(){modal('A serious fictional event','This is a heavy story ending. If you or someone you know is struggling, please talk to someone or a crisis line (Lifeline 13 11 14 Australia, 988 US).',[['Get support for character',A.sup,'p'],['Continue the story',()=>cutscene(),'d']])},
+  ap2(i){if(!S.alive)return toast('You have passed away.');const j=JOBS[i];if(S.done['j'+i]===S.age)return toast('Already applied this year.');S.done['j'+i]=S.age;if(C(.3+S.int/200+(S.edu-j[3])*.05+S.look/400+(j[3]===0?.25:0))){S.job={i,lvl:0,perf:55,yrs:0};S.retired=0;hist('Started as '+j[0]+'.');toast('Hired as '+j[0]+'!')}else toast('Unsuccessful.');save();render()},
+  hw(){if(!S.alive)return toast('You have passed away.');S.push=1;ch({stress:3});toast('Working hard this year.');save();render()},
+  pr(){if(!S.alive)return toast('You have passed away.');if(S.done.pr===S.age)return toast('Ask next year.');S.done.pr=S.age;if(S.job.perf>55&&S.job.lvl<4&&C(.5)){S.job.lvl++;hist('Promoted.');toast('Promoted!')}else toast('Not this time.');save();render()},
+  res(){if(!S.alive)return toast('You have passed away.');if(!confirm('Resign?'))return;hist('Resigned from '+jt()+'.');S.job=null;save();render()},
+  ret(q){if(!S.alive)return toast('You have passed away.');if(S.age<60&&!q)return toast('Can retire from 60.');S.pension=Math.round(sal(S.job||{i:0,lvl:0})*.45);hist('Retired.');S.job=null;S.retired=1;save();if(!q)render()},
+  en(i){if(!S.alive)return toast('You have passed away.');const p=PROG[i];if(S.study)return;S.study={n:p[0],left:p[1],cost:p[2],lvl:p[3]};hist('Enrolled in '+p[0]+'.');save();render()},
+  dro(){if(!S.alive)return toast('You have passed away.');hist('Dropped out of '+S.study.n+'.');S.study=null;save();render()},
+  stu(){if(!S.alive)return toast('You have passed away.');S.effort=1;ch({stress:3});toast('Studying hard.');save();render()},
+  dep(n){if(!S.alive)return toast('You have passed away.');n=n==='all'?S.cash:n;n=Math.min(n,S.cash);S.cash-=n;S.bank+=n;save();render()},
+  wd(n){if(!S.alive)return toast('You have passed away.');n=n==='all'?S.bank:n;n=Math.min(n,S.bank);S.bank-=n;S.cash+=n;save();render()},
+  loan(n){if(!S.alive)return toast('You have passed away.');if(S.age<18)return toast('Must be 18.');if(S.debt+n>Math.max(10000,(S.job?sal(S.job):0)*3))return toast('Loan declined.');S.debt+=n;S.cash+=n;save();render()},
+  rep(n){if(!S.alive)return toast('You have passed away.');n=n==='all'?S.debt:n;n=Math.min(n,S.debt,S.cash);S.cash-=n;S.debt-=n;save();render()},
+  bc(i){if(!S.alive)return toast('You have passed away.');const c=CARS[i];if(S.age<17)return toast('Must be 17.');if(S.cash+S.bank<c[2])return toast('Not enough money.');pay(c[2]);S.cars.push({n:c[0],cat:c[1],val:c[2]*(i===0?.9:1),price:c[2],cond:i===0?60:100,rel:c[3],maint:c[4]});hist('Bought a '+c[0]+'.');save();render()},
+  sc(i){if(!S.alive)return toast('You have passed away.');const c=S.cars.splice(i,1)[0];S.cash+=c.val*(c.cond/100)*.8+c.val*.2;save();render()},
+  rc2(i){if(!S.alive)return toast('You have passed away.');const c=S.cars[i],n=(100-c.cond)*c.price*.003;if(S.cash+S.bank<n)return toast('Cannot afford.');pay(n);c.cond=100;save();render()},
+  uc(i){if(!S.alive)return toast('You have passed away.');const c=S.cars[i],n=c.price*.06;if(S.cash+S.bank<n)return toast('Cannot afford.');pay(n);c.rel=cl(c.rel+5);c.val+=c.price*.03;save();render()},
+  bh(i){if(!S.alive)return toast('You have passed away.');const h=HOMES[i],v=h[2]*ci();if(S.age<18)return toast('Must be 18.');if(S.cash+S.bank<v)return toast('Not enough.');pay(v);S.homes.push({n:h[0],cat:h[1],beds:h[3],val:v,maint:v*.012,city:S.city});S.renting=null;hist('Bought a '+h[0]+'.');save();render()},
+  sh(i){if(!S.alive)return toast('You have passed away.');S.cash+=S.homes.splice(i,1)[0].val*.97;save();render()},
+  uh(i){if(!S.alive)return toast('You have passed away.');const h=S.homes[i],n=h.val*.06;if(S.cash+S.bank<n)return toast('Cannot afford.');pay(n);h.val*=1.08;save();render()},
+  rh(i){if(!S.alive)return toast('You have passed away.');if(S.age<18)return toast('Must be 18.');const h=HOMES[i];S.renting={n:h[0],rent:h[4]*ci()};hist('Moved into rented '+h[0]+'.');save();render()},
+  lr(){if(!S.alive)return toast('You have passed away.');S.renting=null;save();render()},
+  mv(c,t){if(!S.alive)return toast('You have passed away.');if(S.age<18)return toast('Too young.');const n=2000*CI[c];if(S.cash+S.bank<n)return toast('Moving costs '+M(n));pay(n);S.country=c;S.city=t;if(S.job){S.job=null;note('Left job to move.')}S.renting=null;frs().forEach(f=>f.lvl=cl(f.lvl-15));ch({stress:5});hist('Moved to '+t+', '+c+'.');save();render()},
+  tr(c,t){if(!S.alive)return toast('You have passed away.');if(S.age<16)return toast('Must be 16.');const n=2500*CI[c];if(S.cash+S.bank<n)return toast('Trip costs '+M(n));pay(n);ch({happy:9,stress:-8});hist('Travelled to '+t+', '+c+'.');toast('Trip to '+t+'!');save();render()},
+  doc(){if(!S.alive)return toast('You have passed away.');const c=(200+R(0,150))*ci();if(!S.ill)return toast('You feel fine.');pay(c);S.ill.t=1;toast('Doctor: '+M(c));save();render()},
+  hosp(){if(!S.alive)return toast('You have passed away.');if(!S.ill)return toast('No need.');const c=S.ill.sev*1500*ci();pay(c);S.ill.t=1;ch({health:3});toast('Hospital: '+M(c));save();render()},
+  chk(){if(!S.alive)return toast('You have passed away.');pay(150*ci());ch({health:2,stress:-2});toast('Check-up done.');save();render()},
+  ga(k){if(!S.alive)return toast('You have passed away.');if(S.done['g'+k]===S.age)return toast('Already done.');S.done['g'+k]=S.age;if(k){pay(800*ci());ch({mental:6,happy:6})}else ch({self:5,happy:3});toast('Took a step that felt right.');save();render()},
+  idn(){if(!S.alive)return toast('You have passed away.');const g=$('#ig').value,x=$('#is').value,old=S.gender;S.sex=x;S.gender=g;if(g!==old){hist('Began living as '+g+'.');const peeps=pp().filter(p=>FAM.includes(p.rel)||p.lvl>50);peeps.forEach(p=>{if(C(.78)){p.lvl=cl(p.lvl+4);ch({happy:1,self:1})}else{p.lvl=cl(p.lvl-8);ch({stress:5})}});note('You shared who you are.')}toast('Identity updated.');save();render()},
+  tab(t){tab=t;render()},
+  end(){if(!S.alive)return;A.crisis()},
+  saveN(){save();toast('Saved to slot '+slot)},
+  exp(){dl(`life-${S.name}.json`,JSON.stringify(S),'application/json')},
+  bio(){dl(`${S.name}-biography.txt`,`${S.name} ${S.last}\n`+S.history.map(h=>`Age ${h.a}: ${h.t}`).join('\n'),'text/plain')},
+  imp(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.name||d.age==null||!d.people)throw 0;const n=+($('#isl')||{value:slot}).value||slot;if(load(n)&&!confirm('Replace slot '+n+'?'))return;localStorage.setItem(KEY(n),JSON.stringify(d));S=d;slot=n;scr='game';render();toast('Imported.')}catch(x){toast('Invalid save.')}};r.readAsText(f)},
+  slotLoad(n){S=load(n);if(!S)return;slot=n;scr='game';tab='Overview';render()},
+  slotDel(n){modal('Delete slot '+n+'?','Cannot be undone.',[['Delete',()=>{localStorage.removeItem(KEY(n));render()},'d'],['Cancel',()=>{}]])},
+  create(){const n=+$('#ns').value;const ex=load(n);if(ex&&ex.alive&&!confirm('Overwrite slot '+n+'?'))return;newLife({name:$('#nn').value||P(FN),last:$('#nl').value||P(LN),gid:$('#ig').value,sex:$('#is').value,country:$('#nc').value,slot:n})},
+  quit(){save();scr='menu';render()},
+  set(){SET.anim=$('#sa').checked?1:0;SET.fs=+$('#sf').value;save();render()},
+  fast10(){
+    if(!confirm('Simulate 10 years? Events will be summarized.'))return;
+    for(let i=0;i<10;i++){
+      ageUp(true);
+      if(!S.alive&&i===0)break;
     }
-    save(); render();
-  },
-  bu(id) {
-    if (!S.alive) return toast('You have passed away.');
-    const p = S.people.find(x => x.id === id);
-    p.rel = 'Ex'; p.m = 0;
-    ch({happy:-5, stress:5});
-    hist('Ended relationship with ' + p.name + '.');
-    save(); render();
-  },
-  mar(id) {
-    if (!S.alive) return toast('You have passed away.');
-    const p = S.people.find(x => x.id === id);
-    if (S.age < 18 || p.age < 18 || p.lvl < 65) return toast('Not ready yet (both 18+, relationship 65+).');
-    pay(6000 * ci());
-    if (C(.85)) {
-      p.m = 1;
-      ch({happy:10});
-      hist('Married ' + p.name + '.');
-      toast('Married! 💍');
-    } else {
-      p.lvl -= 5;
-      toast('They need more time.');
-    }
-    save(); render();
-  },
-  div(id) {
-    if (!S.alive) return toast('You have passed away.');
-    const p = S.people.find(x => x.id === id);
-    modal('Divorce ' + p.name + '?', 'Assets are split.', [
-      ['Divorce', () => {
-        S.cash *= .75; S.bank *= .75;
-        p.m = 0; p.rel = 'Ex';
-        ch({stress:10, happy:-8});
-        hist('Divorced ' + p.name + '.');
-        save(); render();
-      }, 'd'],
-      ['Cancel', () => {}]
-    ]);
-  },
-  rc(id) {
-    if (!S.alive) return toast('You have passed away.');
-    const p = S.people.find(x => x.id === id);
-    if (C(.55)) {
-      p.rel = p.rel === 'Ex' ? 'Friend' : 'Friend';
-      p.lvl = 45;
-      toast('You reconnected.');
-    } else toast('They are not ready.');
-    save(); render();
-  },
-  kd(id) {
-    if (!S.alive) return toast('You have passed away.');
-    const p = S.people.find(x => x.id === id);
-    modal('Talk about children', `How do you bring it up with ${p.name}?`, [
-      ['We should have kids', () => {
-        p.plan = p.kids === 'wants' || (p.kids === 'undecided' && C(.5)) ? 'agree' :
-                 p.kids === 'undecided' ? 'wait' : 'disagree';
-        if (p.plan === 'disagree') p.lvl -= 8;
-        note('Discussion: ' + p.plan);
-        save();
-        toast(p.plan === 'agree' ? 'You both want a child!' : p.plan === 'wait' ? 'They want to wait.' : 'They do not want children.');
-        render();
-      }],
-      ['Let us wait', () => { p.plan = 'wait'; save(); render(); }],
-      ['I do not want kids', () => {
-        p.plan = 'none';
-        if (p.kids === 'wants') p.lvl -= 6;
-        save(); render();
-      }],
-      ['Consider adoption', () => {
-        p.plan = p.kids === 'no' ? 'disagree' : 'adopt';
-        save();
-        toast(p.plan === 'adopt' ? 'You both agree to look into adoption.' : 'They are not open to it.');
-        render();
-      }]
-    ]);
-  },
-  bb(id) {
-    if (!S.alive) return toast('You have passed away.');
-    const p = S.people.find(x => x.id === id);
-    pay(3000 * ci());
-    if (!C(.45)) {
-      toast('Not this year. Keep trying, or consider adoption.');
-      save(); return render();
-    }
-    const k = mkP('Child', 0, null, S.last);
-    k.lvl = 90;
-    S.people.push(k);
-    ch({happy:10, stress:6});
-    hist('Welcomed a child, ' + k.name + '.');
-    modal('A new arrival', k.name + ' was born. Everyone is healthy. 🍼', [['Wonderful', render]]);
-    save();
-  },
-  ad(id) {
-    if (!S.alive) return toast('You have passed away.');
-    if (S.cash + S.bank < 8000 * ci()) return toast('Adoption fees: ' + M(8000 * ci()));
-    pay(8000 * ci());
-    const k = mkP('Child', R(0,8), null, S.last);
-    k.lvl = 70;
-    S.people.push(k);
-    ch({happy:9});
-    hist('Adopted ' + k.name + '.');
-    toast('Welcome to the family, ' + k.name + '!');
-    save(); render();
-  },
-  act(k) {
-    if (!S.alive) return toast('You have passed away.');
-    const f = ACT.find(a => a[0] === k);
-    if (S.done[k] === S.age) return;
-    const c = f[3]() || 0;
-    if (S.cash + S.bank < c) return toast('You cannot afford that.');
-    pay(c);
-    S.done[k] = S.age;
-    const r = f[4]();
-    toast(r);
-    note(r);
-    save(); render();
-  },
-  sup() {
-    if (!S.alive) return toast('You have passed away.');
-    ch({mental:12, stress:-12, happy:6});
-    const c = pp().sort((a,b) => b.lvl - a.lvl)[0];
-    if (c) c.lvl = cl(c.lvl + 6);
-    S.cs = S.age;
-    toast('Support helped. Reaching out is a sign of strength.');
-    save(); render();
-  },
-  crisis() {
-    modal('A serious fictional event',
-      'This is a heavy story ending. Your character deserves care, and there are other paths: counselling, someone to talk to, a fresh start. If you or someone you know is struggling in real life, please talk to someone you trust or a local crisis line (e.g. Lifeline 13 11 14 in Australia, 988 in the US).',
-      [
-        ['Go back and get support for my character', A.sup, 'p'],
-        ['I understand, continue the story', () => cutscene(), 'd']
-      ]
-    );
-  },
-  ap2(i) {
-    if (!S.alive) return toast('You have passed away.');
-    const j = JOBS[i];
-    if (S.done['j' + i] === S.age) return toast('You already applied this year.');
-    S.done['j' + i] = S.age;
-    if (C(.3 + S.int/200 + (S.edu - j[3])*.05 + S.look/400 + (j[3] === 0 ? .25 : 0))) {
-      S.job = {i, lvl:0, perf:55, yrs:0};
-      S.retired = 0;
-      hist('Started work as ' + j[0] + '.');
-      toast('Hired as ' + j[0] + '!');
-    } else toast('Application unsuccessful.');
-    save(); render();
-  },
-  hw() { if (!S.alive) return toast('You have passed away.'); S.push = 1; ch({stress:3}); toast('You will work hard this year.'); save(); render(); },
-  pr() {
-    if (!S.alive) return toast('You have passed away.');
-    if (S.done.pr === S.age) return toast('Ask again next year.');
-    S.done.pr = S.age;
-    if (S.job.perf > 55 && S.job.lvl < 4 && C(.5)) {
-      S.job.lvl++;
-      hist('Promoted to ' + jt() + '.');
-      toast('Promoted!');
-    } else toast('Not this time.');
-    save(); render();
-  },
-  res() {
-    if (!S.alive) return toast('You have passed away.');
-    if (!confirm('Resign from your job?')) return;
-    hist('Resigned from ' + jt() + '.');
-    S.job = null;
-    save(); render();
-  },
-  ret(q) {
-    if (!S.alive) return toast('You have passed away.');
-    if (S.age < 60 && !q) return toast('You can retire from 60.');
-    S.pension = Math.round(sal(S.job || {i:0, lvl:0}) * .45);
-    hist('Retired.');
-    S.job = null;
-    S.retired = 1;
-    save();
-    if (!q) render();
-  },
-  en(i) {
-    if (!S.alive) return toast('You have passed away.');
-    const p = PROG[i];
-    if (S.study) return;
-    S.study = {n: p[0], left: p[1], cost: p[2], lvl: p[3]};
-    hist('Enrolled in ' + p[0] + '.');
-    save(); render();
-  },
-  dro() {
-    if (!S.alive) return toast('You have passed away.');
-    hist('Dropped out of ' + S.study.n + '.');
-    S.study = null;
-    save(); render();
-  },
-  stu() { if (!S.alive) return toast('You have passed away.'); S.effort = 1; ch({stress:3}); toast('You will study hard this year.'); save(); render(); },
-  dep(n) {
-    if (!S.alive) return toast('You have passed away.');
-    n = n === 'all' ? S.cash : n;
-    n = Math.min(n, S.cash);
-    S.cash -= n; S.bank += n;
-    save(); render();
-  },
-  wd(n) {
-    if (!S.alive) return toast('You have passed away.');
-    n = n === 'all' ? S.bank : n;
-    n = Math.min(n, S.bank);
-    S.bank -= n; S.cash += n;
-    save(); render();
-  },
-  loan(n) {
-    if (!S.alive) return toast('You have passed away.');
-    if (S.age < 18) return toast('You must be 18.');
-    if (S.debt + n > Math.max(10000, (S.job ? sal(S.job) : 0) * 3)) return toast('Loan declined.');
-    S.debt += n; S.cash += n;
-    save(); render();
-  },
-  rep(n) {
-    if (!S.alive) return toast('You have passed away.');
-    n = n === 'all' ? S.debt : n;
-    n = Math.min(n, S.debt, S.cash);
-    S.cash -= n; S.debt -= n;
-    save(); render();
-  },
-  bc(i) {
-    if (!S.alive) return toast('You have passed away.');
-    const c = CARS[i];
-    if (S.age < 17) return toast('You must be 17 to buy a vehicle.');
-    if (S.cash + S.bank < c[2]) return toast('Not enough money.');
-    pay(c[2]);
-    S.cars.push({n:c[0], cat:c[1], val:c[2]*(i===0?.9:1), price:c[2], cond:i===0?60:100, rel:c[3], maint:c[4]});
-    hist('Bought a ' + c[0] + '.');
-    save(); render();
-  },
-  sc(i) {
-    if (!S.alive) return toast('You have passed away.');
-    const c = S.cars.splice(i,1)[0];
-    S.cash += c.val * (c.cond/100) * .8 + c.val * .2;
-    save(); render();
-  },
-  rc2(i) {
-    if (!S.alive) return toast('You have passed away.');
-    const c = S.cars[i], n = (100 - c.cond) * c.price * .003;
-    if (S.cash + S.bank < n) return toast('Cannot afford repairs.');
-    pay(n); c.cond = 100;
-    save(); render();
-  },
-  uc(i) {
-    if (!S.alive) return toast('You have passed away.');
-    const c = S.cars[i], n = c.price * .06;
-    if (S.cash + S.bank < n) return toast('Cannot afford upgrade.');
-    pay(n); c.rel = cl(c.rel + 5); c.val += c.price * .03;
-    save(); render();
-  },
-  bh(i) {
-    if (!S.alive) return toast('You have passed away.');
-    const h = HOMES[i], v = h[2] * ci();
-    if (S.age < 18) return toast('You must be 18.');
-    if (S.cash + S.bank < v) return toast('Not enough money.');
-    pay(v);
-    S.homes.push({n:h[0], cat:h[1], beds:h[3], val:v, maint:v*.012, city:S.city});
-    S.renting = null;
-    hist('Bought a ' + h[0] + ' in ' + S.city + '.');
-    save(); render();
-  },
-  sh(i) {
-    if (!S.alive) return toast('You have passed away.');
-    S.cash += S.homes.splice(i,1)[0].val * .97;
-    save(); render();
-  },
-  uh(i) {
-    if (!S.alive) return toast('You have passed away.');
-    const h = S.homes[i], n = h.val * .06;
-    if (S.cash + S.bank < n) return toast('Cannot afford.');
-    pay(n); h.val *= 1.08;
-    save(); render();
-  },
-  rh(i) {
-    if (!S.alive) return toast('You have passed away.');
-    if (S.age < 18) return toast('You must be 18.');
-    const h = HOMES[i];
-    S.renting = {n: h[0], rent: h[4] * ci()};
-    hist('Moved into a rented ' + h[0] + '.');
-    save(); render();
-  },
-  lr() { if (!S.alive) return toast('You have passed away.'); S.renting = null; save(); render(); },
-  mv(c, t) {
-    if (!S.alive) return toast('You have passed away.');
-    if (S.age < 18) return toast('You are too young to move alone.');
-    const n = 2000 * CI[c];
-    if (S.cash + S.bank < n) return toast('Moving costs ' + M(n));
-    pay(n);
-    S.country = c; S.city = t;
-    if (S.job) { S.job = null; note('You left your job to move.'); }
-    S.renting = null;
-    frs().forEach(f => f.lvl = cl(f.lvl - 15));
-    ch({stress:5});
-    hist('Moved to ' + t + ', ' + c + '.');
-    save(); render();
-  },
-  tr(c, t) {
-    if (!S.alive) return toast('You have passed away.');
-    if (S.age < 16) return toast('You must be 16 to travel alone.');
-    const n = 2500 * CI[c];
-    if (S.cash + S.bank < n) return toast('Trip costs ' + M(n));
-    pay(n);
-    ch({happy:9, stress:-8});
-    hist('Travelled to ' + t + ', ' + c + '.');
-    toast('A trip to ' + t + '!');
-    save(); render();
-  },
-  doc() {
-    if (!S.alive) return toast('You have passed away.');
-    const c = (200 + R(0,150)) * ci();
-    if (!S.ill) return toast('You feel fine. A check-up helps anyway.');
-    pay(c); S.ill.t = 1;
-    toast('Doctor visit: ' + M(c));
-    save(); render();
-  },
-  hosp() {
-    if (!S.alive) return toast('You have passed away.');
-    if (!S.ill) return toast('No need right now.');
-    const c = S.ill.sev * 1500 * ci();
-    pay(c); S.ill.t = 1; ch({health:3});
-    toast('Hospital treatment: ' + M(c));
-    save(); render();
-  },
-  chk() {
-    if (!S.alive) return toast('You have passed away.');
-    pay(150 * ci());
-    ch({health:2, stress:-2});
-    toast('Check-up done.');
-    save(); render();
-  },
-  ga(k) {
-    if (!S.alive) return toast('You have passed away.');
-    if (S.done['g' + k] === S.age) return toast('Already done this year.');
-    S.done['g' + k] = S.age;
-    if (k) { pay(800 * ci()); ch({mental:6, happy:6}); }
-    else ch({self:5, happy:3});
-    toast('Taking steps that feel right can help.');
-    save(); render();
-  },
-  idn() {
-    if (!S.alive) return toast('You have passed away.');
-    const g = $('#ig').value, x = $('#is').value, old = S.gender;
-    S.sex = x; S.gender = g;
-    if (g !== old) {
-      hist('Began living as ' + g + '.');
-      const peeps = pp().filter(p => FAM.includes(p.rel) || p.lvl > 50);
-      peeps.forEach(p => {
-        if (C(.78)) { p.lvl = cl(p.lvl + 4); ch({happy:1, self:1}); }
-        else { p.lvl = cl(p.lvl - 8); ch({stress:5}); }
-      });
-      note('You shared who you are. Most people were supportive; some needed time.');
-    }
-    toast('Identity updated.');
-    save(); render();
-  },
-  tab(t) { tab = t; render(); },
-  end() { if (!S.alive) return; A.crisis(); },
-  saveN() { save(); toast('Saved to slot ' + slot); },
-  exp() { dl(`life-${S.name}.json`, JSON.stringify(S), 'application/json'); },
-  bio() {
-    dl(`${S.name}-biography.txt`,
-      `${S.name} ${S.last}\n` + S.history.map(h => `Age ${h.a}: ${h.t}`).join('\n'),
-      'text/plain');
-  },
-  imp(e) {
-    const f = e.target.files[0];
-    if (!f) return;
-    const r = new FileReader();
-    r.onload = () => {
-      try {
-        const d = JSON.parse(r.result);
-        if (!d.name || d.age == null || !d.people) throw 0;
-        const n = +($('#isl') || {value: slot}).value || slot;
-        if (load(n) && !confirm('Slot ' + n + ' has a save. Replace it?')) return;
-        localStorage.setItem(KEY(n), JSON.stringify(d));
-        S = d; slot = n; scr = 'game'; render();
-        toast('Imported.');
-      } catch(x) { toast('Invalid save file.'); }
-    };
-    r.readAsText(f);
-  },
-  slotLoad(n) {
-    S = load(n);
-    if (!S) return;
-    slot = n; scr = 'game'; tab = 'Overview';
-    render();
-  },
-  slotDel(n) {
-    modal('Delete slot ' + n + '?', 'This cannot be undone.', [
-      ['Delete', () => { localStorage.removeItem(KEY(n)); render(); }, 'd'],
-      ['Cancel', () => {}]
-    ]);
-  },
-  create() {
-    const n = +$('#ns').value;
-    const ex = load(n);
-    if (ex && ex.alive && !confirm('Slot ' + n + ' has a life in progress. Overwrite it?')) return;
-    newLife({
-      name: $('#nn').value || P(FN),
-      last: $('#nl').value || P(LN),
-      gid: $('#ig').value,
-      sex: $('#is').value,
-      country: $('#nc').value,
-      slot: n
-    });
-  },
-  quit() { save(); scr = 'menu'; render(); },
-  set() {
-    SET.anim = $('#sa').checked ? 1 : 0;
-    SET.fs = +$('#sf').value;
-    save(); render();
+    toast('10 years have passed.');
+    Q=[]; // clear pending events
+    afterYear();
   }
 };
 
-const ACT = [
-  ['gym','Hit the gym','Fitness up, stress down', () => 0, () => { ch({fit:8, happy:2, stress:-3, health:2}); return 'A solid workout.'; }],
-  ['hobby','Pursue a hobby','Happiness and confidence', () => 0, () => { ch({happy:5, conf:3}); return 'Time well spent on something you love.'; }],
-  ['break','Take a break','Lower stress', () => 0, () => { ch({stress:-10, happy:2}); return 'You rested and recharged.'; }],
-  ['friends','Talk to friends','Wellbeing, friendships', () => 0, () => {
-    const f = frs();
-    if (!f.length) return 'You have no close friends yet. Meet new people!';
-    f.forEach(x => x.lvl = cl(x.lvl + 4));
-    ch({mental:3, happy:2});
-    return 'Great catch-up.';
-  }],
-  ['fam','Spend time with family','Family bonds', () => 0, () => {
-    fam().forEach(x => x.lvl = cl(x.lvl + 4));
-    ch({mental:3, happy:2});
-    return 'Family time felt good.';
-  }],
-  ['couns','Counselling','Mental wellbeing', () => 150*ci(), () => { ch({mental:10, stress:-8}); return 'A helpful session.'; }],
-  ['hol','Go on holiday','Happiness, low stress', () => 2500*ci(), () => { ch({happy:10, stress:-12}); return 'A refreshing holiday.'; }],
-  ['vol','Volunteer','Self-esteem', () => 0, () => { ch({self:4, conf:3, happy:3}); return 'Helping others felt meaningful.'; }],
-  ['med','Meditate','Calm', () => 0, () => { ch({stress:-6, mental:3}); return 'You feel grounded.'; }]
-];
+const ACT=[['gym','Hit the gym','Fitness up, stress down',()=>0,()=>{ch({fit:8,happy:2,stress:-3,health:2});return'A solid workout.'}],['hobby','Pursue a hobby','Happiness and confidence',()=>0,()=>{ch({happy:5,conf:3});return'Time well spent.'}],['break','Take a break','Lower stress',()=>0,()=>{ch({stress:-10,happy:2});return'You recharged.'}],['friends','Talk to friends','Wellbeing',()=>0,()=>{const f=frs();if(!f.length)return'No close friends yet.';f.forEach(x=>x.lvl=cl(x.lvl+4));ch({mental:3,happy:2});return'Great catch-up.'}],['fam','Spend time with family','Family bonds',()=>0,()=>{fam().forEach(x=>x.lvl=cl(x.lvl+4));ch({mental:3,happy:2});return'Family time felt good.'}],['couns','Counselling','Mental wellbeing',()=>150*ci(),()=>{ch({mental:10,stress:-8});return'A helpful session.'}],['hol','Go on holiday','Happiness',()=>2500*ci(),()=>{ch({happy:10,stress:-12});return'Refreshing holiday.'}],['vol','Volunteer','Self-esteem',()=>0,()=>{ch({self:4,conf:3,happy:3});return'Helping others felt meaningful.'}],['med','Meditate','Calm',()=>0,()=>{ch({stress:-6,mental:3});return'You feel grounded.'}]];
 
-function dl(n, t, m) {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([t], {type: m}));
-  a.download = n;
-  a.click();
-}
+function dl(n,t,m){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:m}));a.download=n;a.click()}
 
 // ---------- views ----------
-const bar = (l, v, inv) => `<div>${l} <small>${v}</small></div><div class="bar"><i style="width:${v}%;${inv && v > 60 ? 'background:var(--r)' : ''}"></i></div>`;
-const bt = (l, f, c, d) => `<button class="${c||''}" ${d ? 'disabled' : ''} onclick="${f}">${l}</button>`;
+const bar=(l,v,inv)=>`<div>${l} <small>${v}</small></div><div class="bar"><i style="width:${v}%;${inv&&v>60?'background:var(--r)':''}"></i></div>`;
+const bt=(l,f,c,d)=>`<button class="${c||''}" ${d?'disabled':''} onclick="${f}">${l}</button>`;
 
-function card(p) {
-  if (!p.alive) {
-    return `<div class="c" style="opacity:.55"><b>${p.name}</b> †<br><small>${p.rel}, passed away at ${p.age} of ${p.cause}</small></div>`;
+function card(p){
+  if(!p.alive)return`<div class="c" style="opacity:.55"><b>${p.name}</b> †<br><small>${p.rel}, passed at ${p.age} of ${p.cause}</small></div>`;
+  const lab=p.rel==='Partner'&&p.m?'Spouse':p.enemy?'Enemy':p.rel;
+  let b='';
+  if(S.alive){
+    b=bt('Spend time',`A.tm(${p.id})`)+bt('Talk',`A.tk(${p.id})`)+bt('Argue',`A.ar(${p.id})`,'d')+bt('Apologise',`A.ap(${p.id})`);
+    if(p.lvl<25&&!p.enemy)b+=bt('Make enemy',`A.enemy(${p.id})`,'d');
+    if(['Acquaintance','Friend','Best friend'].includes(p.rel))b+=bt('Ask out',`A.dt(${p.id})`);
+    if(p.rel==='Partner'){b+=bt('Break up',`A.bu(${p.id})`,'d')+bt('Discuss children',`A.kd(${p.id})`);if(!p.m)b+=bt('Marry',`A.mar(${p.id})`);else b+=bt('Divorce',`A.div(${p.id})`,'d');if(p.plan==='agree')b+=bt('Try for a child',`A.bb(${p.id})`);if(['agree','adopt'].includes(p.plan))b+=bt('Adopt',`A.ad(${p.id})`)}
+    if(['Ex','Former friend'].includes(p.rel))b=bt('Reconnect',`A.rc(${p.id})`);
   }
-  const lab = p.rel === 'Partner' && p.m ? 'Spouse' : p.rel;
-  let b = '';
-  if (S.alive) {
-    b = bt('Spend time', `A.tm(${p.id})`) + bt('Talk', `A.tk(${p.id})`) + bt('Argue', `A.ar(${p.id})`, 'd') + bt('Apologise', `A.ap(${p.id})`);
-    if (['Acquaintance','Friend','Best friend'].includes(p.rel)) b += bt('Ask out', `A.dt(${p.id})`);
-    if (p.rel === 'Partner') {
-      b += bt('Break up', `A.bu(${p.id})`, 'd') + bt('Discuss children', `A.kd(${p.id})`);
-      if (!p.m) b += bt('Marry', `A.mar(${p.id})`);
-      else b += bt('Divorce', `A.div(${p.id})`, 'd');
-      if (p.plan === 'agree') b += bt('Try for a child', `A.bb(${p.id})`);
-      if (['agree','adopt'].includes(p.plan)) b += bt('Adopt', `A.ad(${p.id})`);
-    }
-    if (['Ex','Former friend'].includes(p.rel)) b = bt('Reconnect', `A.rc(${p.id})`);
-  }
-  return `<div class="c"><b>${p.name}</b> <small>${lab}, ${p.age}, ${p.g}</small><br><small>${p.pers} · ${p.job||'Student'} · ${p.city}</small>${bar('Relationship',p.lvl)}${bar('Happiness',p.happy)}${bar('Health',p.health)}${b}</div>`;
+  return`<div class="c"><b>${p.name}</b> <small>${lab}, ${p.age}, ${p.g}${p.enemy?' ⚠️':''}</small><br><small>${p.pers} · ${p.job||'Student'} · ${p.city}</small>${bar('Relationship',p.lvl)}${bar('Happiness',p.happy)}${bar('Health',p.health)}${b}</div>`;
 }
 
-const VIEW = {
-  Overview() {
-    const pr = partner();
-    const deadNote = !S.alive ? `<p class="m"><b>You passed away at age ${S.deathAge}</b> from ${S.cause}. You can keep pressing AGE UP to watch your family and the world continue.</p>` : '';
-    return `<div class="g ${!S.alive ? 'deceased' : ''}">
-      <div class="c"><h3>${S.name} ${S.last}${!S.alive ? ' †' : ''}</h3>
-        <small>${stage(S.age)} · ${S.gender} · ${S.sex}<br>
-        ${S.city}, ${S.country} (from ${S.birth}, ${S.nat})<br>
-        ${jt()} · ${pr ? (pr.m ? 'Married to ' : 'With ') + pr.name : 'Single'}<br>
-        ${S.pers} · Intelligence ${S.int} · Appearance ${S.look}</small>
-        <p>💰 ${M(S.cash)} · 🏦 ${M(S.bank)} · Debt ${M(S.debt)}<br>Net worth ${M(worth())}</p>
-        ${deadNote}
+const VIEW={
+  Overview(){
+    const pr=partner();
+    const deadNote=!S.alive?`<p class="m"><b>You passed away at age ${S.deathAge}</b> from ${S.cause}. Keep pressing AGE UP to watch the world.</p>`:'';
+    return`<div class="g ${!S.alive?'deceased':''}">
+      <div class="c"><h3>${S.name} ${S.last}${!S.alive?' †':''}</h3>
+        <small>${stage(S.age)} · ${S.gender} · ${S.sex}<br>${S.city}, ${S.country} (from ${S.birth})<br>${jt()} · ${pr?(pr.m?'Married to ':'With ')+pr.name:'Single'}<br>${S.pers} · Int ${S.int} · Appearance ${S.look}</small>
+        <p>💰 ${M(S.cash)} · 🏦 ${M(S.bank)} · Debt ${M(S.debt)}<br>Net worth ${M(worth())}</p>${deadNote}
+        ${S.alive?bt('⏩ Fast-forward 10 years','A.fast10()'):''}
       </div>
-      <div class="c">
-        ${bar('Happiness',S.happy)}${bar('Mental wellbeing',S.mental)}${bar('Physical health',S.health)}
-        ${bar('Fitness',S.fit)}${bar('Stress',S.stress,1)}${bar('Loneliness',lone(),1)}
-        ${bar('Confidence',S.conf)}${bar('Self-esteem',S.self)}
-      </div>
+      <div class="c">${bar('Happiness',S.happy)}${bar('Mental',S.mental)}${bar('Health',S.health)}${bar('Fitness',S.fit)}${bar('Stress',S.stress,1)}${bar('Loneliness',lone(),1)}${bar('Confidence',S.conf)}${bar('Self-esteem',S.self)}</div>
     </div>
-    <div class="c"><h3>This year</h3><ul>${S.log.map(l => `<li>${l}</li>`).join('') || '<li class="m">Nothing yet. Press AGE UP.</li>'}</ul></div>
-    ${S.alive ? `<div class="c"><h3>Identity</h3>
-      <small>Gender identity and sexuality are separate, and you can explore either at any time.</small>
-      <select id="ig">${GID.map(g => `<option ${g===S.gender?'selected':''}>${g}</option>`).join('')}</select>
-      <select id="is">${SEX.map(g => `<option ${g===S.sex?'selected':''}>${g}</option>`).join('')}</select>
-      ${bt('Update identity','A.idn()')}
-    </div>` : ''}`;
+    <div class="c"><h3>This year</h3><ul>${S.log.map(l=>`<li>${l}</li>`).join('')||'<li class="m">Nothing yet. Press AGE UP.</li>'}</ul></div>
+    ${S.alive?`<div class="c"><h3>Identity</h3><small>Gender and sexuality can be updated anytime.</small>
+      <select id="ig">${GID.map(g=>`<option ${g===S.gender?'selected':''}>${g}</option>`).join('')}</select>
+      <select id="is">${SEX.map(g=>`<option ${g===S.sex?'selected':''}>${g}</option>`).join('')}</select>
+      ${bt('Update identity','A.idn()')}</div>`:''}`;
   },
-  Activities() {
-    if (!S.alive) return '<div class="c"><p class="m">You have passed away. Activities are no longer available. Use AGE UP to continue watching the world.</p></div>';
-    return `<div class="g">${ACT.map(a => {
-      const c = a[3]();
-      return `<div class="c"><b>${a[1]}</b><br><small>${a[2]}${c ? ' · ' + M(c) : ''}</small><br>
-        ${bt(S.done[a[0]]===S.age ? 'Done this year' : 'Do it', `A.act('${a[0]}')`, '', S.done[a[0]]===S.age)}</div>`;
-    }).join('')}</div>`;
-  },
-  Career() {
-    if (!S.alive) return '<div class="c"><p class="m">You have passed away. Career options are closed.</p></div>';
-    let h = '';
-    if (S.job) {
-      const j = S.job;
-      h = `<div class="c"><h3>${jt()}</h3>
-        Salary ${M(sal(j))}/yr · Performance ${j.perf} · Stress level ${JOBS[j.i][4]}/10 · ${j.yrs} yrs<br>
-        ${bt('Work harder','A.hw()')}${bt('Ask for promotion','A.pr()')}${bt('Resign','A.res()','d')}${bt('Retire','A.ret()','',S.age<60)}
-      </div>`;
-    } else {
-      h = `<div class="c"><h3>${S.retired ? 'Retired' : 'Unemployed'}</h3>
-        <small>${S.retired ? 'Pension ' + M(S.pension) + '/yr' : 'Apply below.'}</small></div>`;
-    }
-    return h + '<h3>Job market</h3><div class="g">' +
-      JOBS.map((j,i) => `<div class="c"><b>${j[0]}</b><br>
-        <small>${M(j[1]*(.5+ci()/2))}/yr · min age ${j[2]} · ${EDN[j[3]]} · stress ${j[4]}</small><br>
-        ${bt('Apply', `A.ap2(${i})`, '', !elig(i) || S.retired)}</div>`).join('') + '</div>';
-  },
-  Relationships() {
-    return `${S.alive ? bt('Meet new people','A.meet()') : ''}<div class="g">${S.people.filter(p => !FAM.includes(p.rel)).map(card).join('') || '<p class="m">Nobody here yet.</p>'}</div>`;
-  },
-  Family() {
-    const groups = [
-      {title:'Grandparents', rels:['Grandparent']},
-      {title:'Parents and siblings', rels:['Mother','Father','Sibling']},
-      {title:'Partner', rels:['Partner']},
-      {title:'Children', rels:['Child']},
-      {title:'Grandchildren', rels:['Grandchild']}
-    ];
-    let html = groups.map(g => {
-      const l = S.people.filter(p => g.rels.includes(p.rel));
-      return l.length ? `<h3>${g.title}</h3><div class="g">${l.map(card).join('')}</div>` : '';
-    }).join('');
-    html += `<div class="c"><b>Family tree</b>
-      <ul><li>Grandparents: ${pn('Grandparent')}
-        <ul><li>Parents: ${pn('Mother')}, ${pn('Father')}
-          <ul><li>Siblings: ${pn('Sibling')}</li>
-            <li><b>You (${S.name})</b>${pn('Partner') !== 'none' ? ' + ' + pn('Partner') : ''}
-              <ul><li>Children: ${pn('Child')}
-                <ul><li>Grandchildren: ${pn('Grandchild')}</li></ul>
-              </li></ul>
-            </li>
-          </ul>
-        </li></ul>
-      </li></ul></div>`;
+  Activities(){if(!S.alive)return'<div class="c"><p class="m">You have passed away.</p></div>';return`<div class="g">${ACT.map(a=>{const c=a[3]();return`<div class="c"><b>${a[1]}</b><br><small>${a[2]}${c?' · '+M(c):''}</small><br>${bt(S.done[a[0]]===S.age?'Done':'Do it',`A.act('${a[0]}')`,'',S.done[a[0]]===S.age)}</div>`}).join('')}</div>`},
+  Career(){if(!S.alive)return'<div class="c"><p class="m">Passed away.</p></div>';let h=S.job?`<div class="c"><h3>${jt()}</h3>Salary ${M(sal(S.job))}/yr · Perf ${S.job.perf} · ${S.job.yrs} yrs<br>${bt('Work harder','A.hw()')}${bt('Ask promotion','A.pr()')}${bt('Resign','A.res()','d')}${bt('Retire','A.ret()','',S.age<60)}</div>`:`<div class="c"><h3>${S.retired?'Retired':'Unemployed'}</h3><small>${S.retired?'Pension '+M(S.pension)+'/yr':'Apply below.'}</small></div>`;
+    return h+'<h3>Job market</h3><div class="g">'+JOBS.map((j,i)=>`<div class="c"><b>${j[0]}</b><br><small>${M(j[1]*(.5+ci()/2))}/yr · age ${j[2]}+ · ${EDN[j[3]]}</small><br>${bt('Apply',`A.ap2(${i})`,'',!elig(i)||S.retired)}</div>`).join('')+'</div>'},
+  Relationships(){return`${S.alive?bt('Meet new people','A.meet()'):''}<div class="g">${S.people.filter(p=>!FAM.includes(p.rel)).map(card).join('')||'<p class="m">Nobody yet.</p>'}</div>`},
+  Family(){
+    const groups=[{title:'Grandparents',rels:['Grandparent']},{title:'Parents & siblings',rels:['Mother','Father','Sibling']},{title:'Partner',rels:['Partner']},{title:'Children',rels:['Child']},{title:'Grandchildren',rels:['Grandchild']},{title:'Great-grandchildren',rels:['Great-grandchild']}];
+    let html=groups.map(g=>{const l=S.people.filter(p=>g.rels.includes(p.rel));return l.length?`<h3>${g.title}</h3><div class="g">${l.map(card).join('')}</div>`:''}).join('');
+    html+=`<div class="c"><b>Family tree</b><ul><li>Grandparents: ${pn('Grandparent')}<ul><li>Parents: ${pn('Mother')}, ${pn('Father')}<ul><li>Siblings: ${pn('Sibling')}</li><li><b>You (${S.name})</b>${pn('Partner')!=='none'?' + '+pn('Partner'):''}<ul><li>Children: ${pn('Child')}<ul><li>Grandchildren: ${pn('Grandchild')}<ul><li>Great-grandchildren: ${pn('Great-grandchild')}</li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></div>`;
     return html;
   },
-  Health() {
-    if (!S.alive) return '<div class="c"><p class="m">You have passed away.</p></div>';
-    const i = S.ill;
-    let g = /Trans|Non|Other/.test(S.gender) ?
-      `<div class="c"><b>Gender-affirming support</b><br>
-        <small>Optional support for living as yourself.</small><br>
-        ${bt('Name and pronouns socially','A.ga(0)')}${bt('See a specialist · ' + M(800*ci()),'A.ga(1)')}
-div>` : '';
-    return `<div class="g">
-      <div class="c">
-        ${bar('Physical health',S.health)}${bar('Fitness',S.fit)}${bar('Mental wellbeing',S.mental)}${bar('Stress',S.stress,1)}
-        ${i ? `<p><b>${i.name}</b> (severity ${i.sev}/10)${i.sev>4?' · long-term condition':''}<br>
-          ${bt('Visit doctor','A.doc()')}${bt('Hospital','A.hosp()')}</p>` :
-          '<p class="m">No current illness.</p>' + bt('Check-up','A.chk()')}
-      </div>
-      ${g}
-      <div class="c"><b>Support</b><br>
-        <small>Talking helps. Counselling and time with loved ones are in Activities.</small><br>
-        ${bt('Reach out for support','A.sup()')}
-        ${crisis() ? '<br><br><small class="m">If things feel unbearable for your character:</small><br>' + bt('This is too much for them…','A.crisis()') : ''}
-      </div>
-    </div>`;
-  },
-  Education() {
-    if (!S.alive) return '<div class="c"><p class="m">You have passed away.</p></div>';
-    const s = S.study;
-    return `<div class="c"><h3>${EDN[S.edu]}</h3>
-      ${s ? `Studying ${s.n} (${s.left} yr left) · ${M(s.cost*ci())}/yr<br>` : S.age < 18 ? 'In secondary school<br>' : ''}
-      Grades ${S.gpa}%<br>
-      ${bt('Study hard this year','A.stu()')}${s ? bt('Drop out','A.dro()','d') : ''}
-    </div>
-    <div class="g">${PROG.map((p,i) => {
-      const ok = !s && S.age >= p[4] && (i===0 || (S.age >= 18 && (i===4 ? S.edu >= 3 : S.edu >= 1) && (i !== 3 || S.gpa >= 45)));
-      return `<div class="c"><b>${p[0]}</b><br>
-        <small>${p[1]} yr · ${p[2]<0 ? 'earn ' + M(-p[2]*ci()) + '/yr' : M(p[2]*ci()) + '/yr'} · age ${p[4]}+</small><br>
-        ${bt('Enrol', `A.en(${i})`, '', !ok)}</div>`;
-    }).join('')}</div>`;
-  },
-  Assets() {
-    if (!S.alive) {
-      return `<div class="c"><h3>Estate</h3>
-        Cash ${M(S.cash)} · Bank ${M(S.bank)} · Debt ${M(S.debt)} · Net worth ${M(worth())}<br>
-        <small>Your assets remain. Family continues.</small>
-      </div>
-      <h3>Vehicles</h3>
-      <div class="g">${S.cars.map((c,i) => `<div class="c"><b>${c.n}</b> <small>${c.cat}</small><br>Value ${M(c.val*c.cond/100)} · Condition ${c.cond}</div>`).join('') || '<p class="m">None</p>'}</div>
-      <h3>Property</h3>
-      <div class="g">${S.homes.map((h,i) => `<div class="c"><b>${h.n}</b> <small>${h.city} · ${h.beds} bed</small><br>Value ${M(h.val)}</div>`).join('') || '<p class="m">None</p>'}</div>`;
-    }
-    const k = ci();
-    return `<div class="c"><h3>Finances</h3>
-      Cash ${M(S.cash)} · Bank ${M(S.bank)} · Debt ${M(S.debt)} · Net worth ${M(worth())}<br>
-      <small>Yearly costs ≈ ${M(costs())}</small><br>
-      ${bt('Deposit $1k','A.dep(1000)')}${bt('Deposit all',"A.dep('all')")}
-      ${bt('Withdraw $1k','A.wd(1000)')}${bt('Withdraw all',"A.wd('all')")}
-      ${bt('Loan $5k','A.loan(5000)')}${bt('Loan $20k','A.loan(20000)')}
-      ${bt('Repay $5k','A.rep(5000)')}${bt('Repay all',"A.rep('all')")}
-    </div>
-    <h3>Your vehicles</h3>
-    <div class="g">${S.cars.map((c,i) => `<div class="c"><b>${c.n}</b> <small>${c.cat}</small><br>
-      Value ${M(c.val*c.cond/100)} · Condition ${c.cond} · Reliability ${c.rel}<br>
-      ${bt('Repair',`A.rc2(${i})`)}${bt('Upgrade',`A.uc(${i})`)}${bt('Sell',`A.sc(${i})`,'d')}</div>`).join('') || '<p class="m">None</p>'}
-    </div>
-    <h3>Vehicle market</h3>
-    <div class="g">${CARS.map((c,i) => `<div class="c"><b>${c[0]}</b><br>
-      <small>${c[1]} · ${M(c[2])} · reliability ${c[3]} · upkeep ${M(c[4])}/yr</small><br>
-      ${bt('Buy',`A.bc(${i})`)}</div>`).join('')}
-    </div>
-    <h3>Your property</h3>
-    <div class="g">
-      ${S.renting ? `<div class="c">Renting a ${S.renting.n}: ${M(S.renting.rent)}/yr<br>${bt('Leave','A.lr()')}</div>` : ''}
-      ${S.homes.map((h,i) => `<div class="c"><b>${h.n}</b> <small>${h.city} · ${h.beds} bed</small><br>
-        Value ${M(h.val)} · Upkeep ${M(h.maint)}/yr<br>
-        ${bt('Upgrade',`A.uh(${i})`)}${bt('Sell',`A.sh(${i})`,'d')}</div>`).join('') || (S.renting ? '' : '<p class="m">Living with family</p>')}
-    </div>
-    <h3>Property market</h3>
-    <div class="g">${HOMES.map((h,i) => `<div class="c"><b>${h[0]}</b><br>
-      <small>${h[1]} · ${h[3]} bed · ${M(h[2]*k)} · rent ${M(h[4]*k)}/yr</small><br>
-      ${bt('Buy',`A.bh(${i})`)}${bt('Rent',`A.rh(${i})`)}</div>`).join('')}
-    </div>`;
-  },
-  Locations() {
-    if (!S.alive) return `<p>You lived in <b>${S.city}, ${S.country}</b>.</p><p class="m">Locations can no longer be changed.</p>`;
-    return `<p>You are in <b>${S.city}, ${S.country}</b>.</p>` +
-      Object.keys(WORLD).map(c => `<details class="c"><summary>${c} <small>(cost index ${CI[c]})</small></summary>
-        ${WORLD[c].map(t => `<div>${t} ${bt('Move',`A.mv('${c}','${t}')`)}${bt('Visit',`A.tr('${c}','${t}')`)}</div>`).join('')}
-      </details>`).join('');
-  },
-  'Life History'() {
-    return `${bt('Export biography','A.bio()')}<div class="c"><ul>${S.history.map(h => `<li><b>Age ${h.a}</b> ${h.t}</li>`).join('')}</ul></div>`;
-  },
-  Settings() {
-    return `<div class="g">
-      <div class="c"><b>Save slot ${slot}</b><br>
-        ${bt('Save now','A.saveN()')}${bt('Export JSON','A.exp()')}<br>
-        <label>Import into slot <select id="isl">${[1,2,3].map(n => `<option ${n===slot?'selected':''}>${n}</option>`).join('')}</select></label>
-        <input type="file" accept=".json" onchange="A.imp(event)">
-      </div>
-      <div class="c">
-        <label><input type="checkbox" id="sa" ${SET.anim?'checked':''} onchange="A.set()" style="width:auto"> Animations</label><br>
-        <label>Text size <input type="range" id="sf" min="13" max="22" value="${SET.fs}" onchange="A.set()"></label>
-      </div>
-      <div class="c">
-        ${bt('Main menu / new life','A.quit()')}${bt('End this life','A.end()','d',!S.alive)}<br>
-        <small>Autosaves after every action. Nothing is deleted without confirmation.</small>
-      </div>
-    </div>`;
-  }
+  Health(){if(!S.alive)return'<div class="c"><p class="m">Passed away.</p></div>';const i=S.ill;let g=/Trans|Non|Other/.test(S.gender)?`<div class="c"><b>Gender-affirming support</b><br>${bt('Social transition','A.ga(0)')}${bt('See specialist · '+M(800*ci()),'A.ga(1)')}</div>`:'';
+    return`<div class="g"><div class="c">${bar('Health',S.health)}${bar('Fitness',S.fit)}${bar('Mental',S.mental)}${bar('Stress',S.stress,1)}${i?`<p><b>${i.name}</b> (sev ${i.sev}/10)<br>${bt('Doctor','A.doc()')}${bt('Hospital','A.hosp()')}</p>`:'<p class="m">No illness.</p>'+bt('Check-up','A.chk()')}</div>${g}<div class="c"><b>Support</b><br>${bt('Reach out','A.sup()')}${crisis()?'<br>'+bt('This is too much…','A.crisis()'):''}</div></div>`},
+  Education(){if(!S.alive)return'<div class="c"><p class="m">Passed away.</p></div>';const s=S.study;return`<div class="c"><h3>${EDN[S.edu]}</h3>${s?`Studying ${s.n} (${s.left} yr) · ${M(s.cost*ci())}/yr<br>`:S.age<18?'Secondary school<br>':''}Grades ${S.gpa}%<br>${bt('Study hard','A.stu()')}${s?bt('Drop out','A.dro()','d'):''}</div><div class="g">${PROG.map((p,i)=>{const ok=!s&&S.age>=p[4]&&(i===0||(S.age>=18&&(i===4?S.edu>=3:S.edu>=1)&&(i!==3||S.gpa>=45)));return`<div class="c"><b>${p[0]}</b><br><small>${p[1]} yr · ${p[2]<0?'earn '+M(-p[2]*ci()):M(p[2]*ci())}/yr</small><br>${bt('Enrol',`A.en(${i})`,'',!ok)}</div>`}).join('')}</div>`},
+  Assets(){if(!S.alive)return`<div class="c"><h3>Estate</h3>Cash ${M(S.cash)} · Bank ${M(S.bank)} · Net ${M(worth())}</div><h3>Vehicles</h3><div class="g">${S.cars.map(c=>`<div class="c"><b>${c.n}</b><br>Value ${M(c.val*c.cond/100)}</div>`).join('')||'<p class="m">None</p>'}</div><h3>Property</h3><div class="g">${S.homes.map(h=>`<div class="c"><b>${h.n}</b><br>Value ${M(h.val)}</div>`).join('')||'<p class="m">None</p>'}</div>`;
+    const k=ci();return`<div class="c"><h3>Finances</h3>Cash ${M(S.cash)} · Bank ${M(S.bank)} · Debt ${M(S.debt)} · Net ${M(worth())}<br><small>Yearly costs ≈ ${M(costs())}</small><br>${bt('Deposit $1k','A.dep(1000)')}${bt('Deposit all',"A.dep('all')")}${bt('Withdraw $1k','A.wd(1000)')}${bt('Withdraw all',"A.wd('all')")}${bt('Loan $5k','A.loan(5000)')}${bt('Loan $20k','A.loan(20000)')}${bt('Repay $5k','A.rep(5000)')}${bt('Repay all',"A.rep('all')")}</div>
+    <h3>Vehicles</h3><div class="g">${S.cars.map((c,i)=>`<div class="c"><b>${c.n}</b><br>Value ${M(c.val*c.cond/100)} · Cond ${c.cond}<br>${bt('Repair',`A.rc2(${i})`)}${bt('Upgrade',`A.uc(${i})`)}${bt('Sell',`A.sc(${i})`,'d')}</div>`).join('')||'<p class="m">None</p>'}</div>
+    <h3>Market</h3><div class="g">${CARS.map((c,i)=>`<div class="c"><b>${c[0]}</b><br><small>${M(c[2])} · upkeep ${M(c[4])}/yr</small><br>${bt('Buy',`A.bc(${i})`)}</div>`).join('')}</div>
+    <h3>Property</h3><div class="g">${S.renting?`<div class="c">Renting ${S.renting.n}: ${M(S.renting.rent)}/yr<br>${bt('Leave','A.lr()')}</div>`:''}${S.homes.map((h,i)=>`<div class="c"><b>${h.n}</b><br>Value ${M(h.val)} · Upkeep ${M(h.maint)}/yr<br>${bt('Upgrade',`A.uh(${i})`)}${bt('Sell',`A.sh(${i})`,'d')}</div>`).join('')||(S.renting?'':'<p class="m">Living with family</p>')}</div>
+    <h3>Market</h3><div class="g">${HOMES.map((h,i)=>`<div class="c"><b>${h[0]}</b><br><small>${M(h[2]*k)} · rent ${M(h[4]*k)}/yr</small><br>${bt('Buy',`A.bh(${i})`)}${bt('Rent',`A.rh(${i})`)}</div>`).join('')}</div>`},
+  Locations(){if(!S.alive)return`<p>You lived in <b>${S.city}, ${S.country}</b>.</p>`;return`<p>You are in <b>${S.city}, ${S.country}</b>.</p>`+Object.keys(WORLD).map(c=>`<details class="c"><summary>${c} (index ${CI[c]})</summary>${WORLD[c].map(t=>`<div>${t} ${bt('Move',`A.mv('${c}','${t}')`)}${bt('Visit',`A.tr('${c}','${t}')`)}</div>`).join('')}</details>`).join('')},
+  'Life History'(){return`${bt('Export biography','A.bio()')}<div class="c"><ul>${S.history.map(h=>`<li><b>Age ${h.a}</b> ${h.t}</li>`).join('')}</ul></div>`},
+  Settings(){return`<div class="g"><div class="c"><b>Save slot ${slot}</b><br>${bt('Save now','A.saveN()')}${bt('Export JSON','A.exp()')}<br><label>Import into slot <select id="isl">${[1,2,3].map(n=>`<option ${n===slot?'selected':''}>${n}</option>`).join('')}</select></label><input type="file" accept=".json" onchange="A.imp(event)"></div>
+    <div class="c"><label><input type="checkbox" id="sa" ${SET.anim?'checked':''} onchange="A.set()" style="width:auto"> Animations</label><br><label>Text size <input type="range" id="sf" min="13" max="22" value="${SET.fs}" onchange="A.set()"></label></div>
+    <div class="c">${bt('Main menu','A.quit()')}${bt('End this life','A.end()','d',!S.alive)}<br><small>Autosaves after every action.</small></div></div>`}
 };
 
-const pn = r => {
-  const l = S.people.filter(p => p.rel === r);
-  return l.length ? l.map(p => p.name + (p.alive ? '' : ' †')).join(', ') : 'none';
-};
+const pn=r=>{const l=S.people.filter(p=>p.rel===r);return l.length?l.map(p=>p.name+(p.alive?'':' †')).join(', '):'none'};
 
-function menuHTML() {
-  const s = [1,2,3].map(n => {
-    const d = load(n);
-    return `<div class="c"><b>Slot ${n}</b><br>
-      ${d ? `${d.name} ${d.last}, age ${d.age}${d.alive ? '' : ' (deceased)'}${d.deathAge ? ' · died at ' + d.deathAge : ''}<br>
-        ${bt('Continue',`A.slotLoad(${n})`)}${bt('Delete',`A.slotDel(${n})`,'d')}` :
-        '<small class="m">Empty</small>'}
-    </div>`;
-  }).join('');
-  return `<main><h1>LIFE</h1>
-    <p class="m">Live a whole life, from 13 to the end. Every story is different. After death you can keep watching the world.</p>
-    <div class="g">${s}</div>
-    <div class="c"><h3>New life</h3>
-      <input id="nn" placeholder="First name (blank = random)">
-      <input id="nl" placeholder="Last name (blank = random)">
-      <select id="ig">${GID.map(g => `<option>${g}</option>`).join('')}</select>
-      <select id="is">${SEX.map(g => `<option>${g}</option>`).join('')}</select>
-      <select id="nc">${Object.keys(WORLD).map(c => `<option>${c}</option>`).join('')}</select>
-      <label>Save slot <select id="ns">${[1,2,3].map(n => `<option>${n}</option>`).join('')}</select></label><br>
-      <button class="p" onclick="A.create()">Start life</button>
-    </div>
-  </main>`;
+function menuHTML(){
+  const s=[1,2,3].map(n=>{const d=load(n);return`<div class="c"><b>Slot ${n}</b><br>${d?`${d.name} ${d.last}, age ${d.age}${d.alive?'':' (deceased)'}${d.deathAge?' · died '+d.deathAge:''}<br>${bt('Continue',`A.slotLoad(${n})`)}${bt('Delete',`A.slotDel(${n})`,'d')}`:'<small class="m">Empty</small>'}</div>`}).join('');
+  return`<main><h1>LIFE</h1><p class="m">Live a whole life. After death you can keep watching the world. New: Phone, enemies, great-grandchildren, fast-forward.</p><div class="g">${s}</div>
+    <div class="c"><h3>New life</h3><input id="nn" placeholder="First name"><input id="nl" placeholder="Last name">
+    <select id="ig">${GID.map(g=>`<option>${g}</option>`).join('')}</select><select id="is">${SEX.map(g=>`<option>${g}</option>`).join('')}</select>
+    <select id="nc">${Object.keys(WORLD).map(c=>`<option>${c}</option>`).join('')}</select>
+    <label>Slot <select id="ns">${[1,2,3].map(n=>`<option>${n}</option>`).join('')}</select></label><br>
+    <button class="p" onclick="A.create()">Start life</button></div></main>`;
 }
 
-function render() {
-  const r = $('#app');
-  document.body.classList.toggle('na', !SET.anim);
-  document.documentElement.style.setProperty('--fs', SET.fs + 'px');
-  if (scr === 'menu') {
-    r.innerHTML = menuHTML();
-    return;
-  }
-  r.innerHTML = `<header>
-    <div class="row">
-      <div><b>${S.name} ${S.last}${!S.alive ? ' †' : ''}</b> · age ${S.age}${!S.alive ? ` (died ${S.deathAge})` : ''}<br>
-        <small>${stage(S.age)} · ${S.city} · ${jt()} · ${M(S.cash)}</small>
-      </div>
-      <button class="p" onclick="ageUp()">${S.alive ? 'AGE UP' : 'AGE UP (Continue world)'}</button>
-    </div>
-    <nav>${TABS.map(t => `<button class="${t===tab?'on':''}" onclick="A.tab('${t}')">${t}</button>`).join('')}</nav>
-  </header>
+function render(){
+  const r=$('#app');
+  document.body.classList.toggle('na',!SET.anim);
+  document.documentElement.style.setProperty('--fs',SET.fs+'px');
+  if(scr==='menu'){r.innerHTML=menuHTML();return}
+  r.innerHTML=`<header><div class="row">
+    <div><b>${S.name} ${S.last}${!S.alive?' †':''}</b> · age ${S.age}${!S.alive?` (died ${S.deathAge})`:''}<br><small>${stage(S.age)} · ${S.city} · ${jt()} · ${M(S.cash)}</small></div>
+    <div>${S.alive?`<button onclick="openPhone()">📱 Phone</button>`:''}<button class="p" onclick="ageUp()">${S.alive?'AGE UP':'AGE UP (Continue)'}</button></div>
+  </div><nav>${TABS.map(t=>`<button class="${t===tab?'on':''}" onclick="A.tab('${t}')">${t}</button>`).join('')}</nav></header>
   <main>${VIEW[tab]()}</main>`;
 }
 
-// Load settings
-try {
-  const s = JSON.parse(localStorage.getItem('LIFE_set') || '{}');
-  SET.anim = s.anim ?? 1;
-  SET.fs = s.fs || 16;
-  slot = s.slot || 1;
-} catch(e) {}
-
+try{const s=JSON.parse(localStorage.getItem('LIFE_set')||'{}');SET.anim=s.anim??1;SET.fs=s.fs||16;slot=s.slot||1}catch(e){}
 render();
 </script>
 </body>
